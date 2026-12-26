@@ -44,6 +44,7 @@ class OpenVpn3Service : VpnService() {
     @Volatile private var builder: Builder? = null
     @Volatile private var remoteHost: String = ""
     @Volatile private var tunFd: Int = -1
+    @Volatile private var lastConnectionError: String = ""
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
@@ -69,6 +70,7 @@ class OpenVpn3Service : VpnService() {
 
     private fun runClient(profile: String) {
         try {
+            lastConnectionError = ""
             System.loadLibrary("persik_openvpn3")
             val vpnClient = object : ClientAPI_OpenVPNClient() {
                 override fun tun_builder_new(): Boolean {
@@ -180,7 +182,8 @@ class OpenVpn3Service : VpnService() {
                         "DISCONNECTED" -> publish("ОТКЛЮЧЕНО")
                         "CONNECTION_TIMEOUT" -> publish("ТАЙМ-АУТ: сервер не ответил")
                         else -> if (event.error) {
-                            publish("ОШИБКА VPN: " + event.info)
+                            lastConnectionError = "ОШИБКА VPN: " + event.info
+                            publish(lastConnectionError)
                             if (event.fatal) client?.stop()
                         }
                     }
@@ -203,15 +206,17 @@ class OpenVpn3Service : VpnService() {
                     line.startsWith("connect-retry ") ||
                     line.startsWith("connect-retry-max ") ||
                     line.startsWith("connect-timeout ") ||
-                    line.startsWith("server-poll-timeout ")
+                    line.startsWith("server-poll-timeout ") ||
+                    line.startsWith("resolv-retry ")
                 }
-                .joinToString("\n") + "\nconnect-timeout 8\nconnect-retry 2 3\nconnect-retry-max 2\nserver-poll-timeout 12\n"
+                .joinToString("\n") + "\nresolv-retry 3\nconnect-timeout 8\nconnect-retry 2 3\nconnect-retry-max 2\nserver-poll-timeout 12\n"
             val config = ClientAPI_Config().apply { content = boundedProfile }
             val evaluated = vpnClient.eval_config(config)
             if (evaluated.error) throw IllegalArgumentException(evaluated.message.ifBlank { "Профиль OpenVPN не прошёл проверку" })
 
             val result = vpnClient.connect()
             if (result.error) publish("ОШИБКА VPN: " + result.message)
+            else if (lastConnectionError.isNotBlank()) publish(lastConnectionError)
             else publish("ОТКЛЮЧЕНО")
         } catch (e: Exception) {
             publish("ОШИБКА VPN: " + (e.message ?: "не удалось запустить OpenVPN 3"))
