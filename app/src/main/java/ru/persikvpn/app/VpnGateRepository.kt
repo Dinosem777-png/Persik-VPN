@@ -1,14 +1,13 @@
 package ru.persikvpn.app
 
 import android.util.Base64
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import java.io.File
 
 /**
  * Read-only client for the official VPN Gate public server CSV API.
- * This class only discovers relays and their OpenVPN profiles; it does not
- * establish a VPN tunnel or route traffic through the Aéza WireGuard server.
+ * This class only discovers relays and their OpenVPN profiles.
  */
 data class VpnGateServer(
     val hostName: String,
@@ -53,7 +52,8 @@ data class VpnGateServer(
                 sessions <= 60 -> 4
                 else -> 1
             }
-            return ping + speed + uptime + load + (score.coerceAtLeast(0L) / 100_000L).coerceIn(0L, 10L).toInt()
+            val scoreBonus = (score.coerceAtLeast(0L) / 100_000L).coerceIn(0L, 10L).toInt()
+            return ping + speed + uptime + load + scoreBonus
         }
 }
 
@@ -62,6 +62,7 @@ object VpnGateRepository {
     @Volatile private var memoryCache: List<VpnGateServer> = emptyList()
     @Volatile private var lastCsv: String = ""
 
+    /** Read previously cached relays without waiting for the network. */
     fun loadCachedServers(cacheFile: File? = null): List<VpnGateServer> {
         if (memoryCache.isNotEmpty()) return memoryCache
         if (cacheFile?.exists() == true) {
@@ -73,46 +74,38 @@ object VpnGateRepository {
         return memoryCache
     }
 
+    /** Fetches fresh relays, but returns cached entries if the API is unavailable. */
     fun loadServers(cacheFile: File? = null): List<VpnGateServer> {
-        if (memoryCache.isNotEmpty()) return memoryCache
-        if (cacheFile?.exists() == true) {
-            try {
-                val cached = parseCsv(cacheFile.readText(Charsets.UTF_8))
-                if (cached.isNotEmpty()) memoryCache = cached
-            } catch (_: Exception) { }
-        }
+        val cached = loadCachedServers(cacheFile)
         return try {
             val fresh = fetchServers()
             if (fresh.isNotEmpty()) {
                 memoryCache = fresh
-                if (cacheFile != null) {
-                    try { cacheFile.writeText(lastCsv, Charsets.UTF_8) } catch (_: Exception) { }
-                }
-            }
-            fresh.ifEmpty { memoryCache }
+                saveCache(cacheFile)
+                fresh
+            } else cached
         } catch (e: Exception) {
-            if (memoryCache.isNotEmpty()) memoryCache else throw e
+            if (cached.isNotEmpty()) cached else throw e
         }
     }
 
+    /** Explicit refresh used by the refresh button and periodic refresh. */
     fun refreshServers(cacheFile: File? = null): List<VpnGateServer> {
         val fresh = fetchServers()
         if (fresh.isNotEmpty()) {
             memoryCache = fresh
-            if (cacheFile != null) {
-                try { cacheFile.writeText(lastCsv, Charsets.UTF_8) } catch (_: Exception) { }
-            }
+            saveCache(cacheFile)
         }
         return fresh
     }
 
-    private fun fetchServers(): List<VpnGateServer> {
+    private fun saveCache(cacheFile: File?) {
+        if (cacheFile != null && lastCsv.isNotBlank()) {
+            try { cacheFile.writeText(lastCsv, Charsets.UTF_8) } catch (_: Exception) { }
+        }
+    }
 
-    /**
-     * Fetches the current public relay list. Call from Dispatchers.IO.
-     * VPN Gate's first line is a marker, the second is the CSV header.
-     */
-    fun loadServers(): List<VpnGateServer> {
+    private fun fetchServers(): List<VpnGateServer> {
         val connection = (URL(API_URL).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 5_000
@@ -120,7 +113,6 @@ object VpnGateRepository {
             setRequestProperty("User-Agent", "PersikVPN-Android")
             setRequestProperty("Accept", "text/csv")
         }
-
         val csv = try {
             val code = connection.responseCode
             if (code !in 200..299) throw IllegalStateException("VPN Gate HTTP $code")
@@ -128,7 +120,6 @@ object VpnGateRepository {
         } finally {
             connection.disconnect()
         }
-
         lastCsv = csv
         return parseCsv(csv)
     }
@@ -138,22 +129,14 @@ object VpnGateRepository {
         if (lines.size < 3 || !lines[0].startsWith("*vpn_servers")) {
             throw IllegalStateException("Неожиданный формат списка VPN Gate")
         }
-
         return lines.drop(2).mapNotNull { line ->
             try {
                 val fields = parseCsvLine(line)
                 if (fields.size < 15) return@mapNotNull null
-
                 val configBase64 = fields[14].trim()
                 if (configBase64.isEmpty()) return@mapNotNull null
-
-                val config = String(
-                    Base64.decode(configBase64, Base64.DEFAULT),
-                    Charsets.UTF_8
-                )
-                if (!config.contains("client") || !config.contains("remote")) {
-                    return@mapNotNull null
-                }
+                val config = String(Base64.decode(configBase64, Base64.DEFAULT), Charsets.UTF_8)
+                if (!config.contains("client") || !config.contains("remote")) return@mapNotNull null
 
                 VpnGateServer(
                     hostName = fields[0],
@@ -181,13 +164,12 @@ object VpnGateRepository {
             )
     }
 
-    /** Minimal RFC-4180-style CSV row parser, including quoted commas and quotes. */
+    /** Minimal CSV parser supporting quoted commas and escaped quotes. */
     private fun parseCsvLine(line: String): List<String> {
         val result = mutableListOf<String>()
         val field = StringBuilder()
         var quoted = false
         var index = 0
-
         while (index < line.length) {
             val char = line[index]
             when {
