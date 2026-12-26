@@ -156,7 +156,6 @@ private fun PersikHome(
     onDisconnect: () -> Unit,
     onImport: () -> Unit
 ) {
-    var selectedCountry by remember { mutableStateOf("🇩🇪  Германия") }
     val connected = vpnStatus == "ПОДКЛЮЧЕНО"
     Box(
         modifier = Modifier.fillMaxSize()
@@ -173,18 +172,10 @@ private fun PersikHome(
             Spacer(Modifier.height(24.dp))
             Surface(color = Color(0xCCFFFFFF), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Ваш сервер", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        Modifier.fillMaxWidth().clickable {
-                            selectedCountry = if (selectedCountry.contains("Германия")) "🇫🇷  Франция" else "🇩🇪  Германия"
-                        },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(selectedCountry, color = DeepGreen, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Изменить  ›", color = DeepGreen, fontSize = 14.sp)
-                    }
+                    Text("VPN-сервер", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Spacer(Modifier.height(6.dp))
+                    Text("Адрес и страна будут взяты из файла WireGuard .conf",
+                        color = DeepGreen, fontSize = 15.sp)
                 }
             }
             Spacer(Modifier.weight(1f))
