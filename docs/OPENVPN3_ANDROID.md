@@ -62,3 +62,10 @@ These requirements follow the official OpenVPN 3 developer guide and Android VPN
 ## Current verified build state
 
 The GitHub Actions run verifies the pinned submodule and builds the existing Android app successfully. It does **not** yet compile OpenVPN 3 C++, package a native library, or provide an OpenVPN connection service. The APK must not be described as containing a working in-app OpenVPN engine until native ABI build and device connection tests pass.
+
+
+## NDK toolchain preflight added
+
+CI now installs Android NDK r27.2 and CMake 3.22.1, then compiles a tiny JNI/C++20 syntax probe for `arm64-v8a` at Android API 26. This validates the Android compiler, sysroot and JNI headers before attempting the OpenVPN core build.
+
+This is deliberately a **toolchain preflight only**: it does not compile OpenVPN 3 or package an OpenVPN shared library. The next native stage must add and build the pinned core plus its required dependencies, then implement the real `OpenVPNClient`/ `TunBuilderBase` JNI bridge.
