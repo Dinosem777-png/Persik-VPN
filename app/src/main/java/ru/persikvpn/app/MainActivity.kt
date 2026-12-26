@@ -158,7 +158,7 @@ private fun PersikApp(status: String, hasConfig: Boolean, onConnect: () -> Unit,
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (tab) {
-                    Tab.HOME -> HomePage(status, hasConfig, country, onConnect) { tab = Tab.SERVERS }
+                    Tab.HOME -> HomePage(status, hasConfig, onConnect)
                     Tab.SERVERS -> ServersPage(country, onSelect = { country = it; tab = Tab.HOME }, onImport = onImport)
                     Tab.PREMIUM -> PremiumPage()
                     Tab.PROFILE -> ProfilePage(hasConfig, onImport)
@@ -181,44 +181,94 @@ private fun PersikApp(status: String, hasConfig: Boolean, onConnect: () -> Unit,
 
 
 @Composable
-private fun HomePage(status: String, hasConfig: Boolean, country: String, onConnect: () -> Unit, onServers: () -> Unit) {
+private fun HomePage(status: String, hasConfig: Boolean, onConnect: () -> Unit) {
     val connected = status == "ПОДКЛЮЧЕНО"
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(if (connected) "Персик защищает соединение!" else "Нажмите для подключения", color = white, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(12.dp))
-        Image(painter = painterResource(R.drawable.persik_mascot), contentDescription = "Персик — маскот приложения", contentScale = ContentScale.Fit, modifier = Modifier.size(264.dp))
-        Spacer(Modifier.height(13.dp))
-        Surface(color = if (connected) Color(0xFF159A12) else green, shape = RoundedCornerShape(30.dp), shadowElevation = 8.dp, modifier = Modifier.fillMaxWidth().clickable { onConnect() }) {
-            Text(if (connected) "ОТКЛЮЧИТЬ" else "НАЖМИТЕ ДЛЯ ПОДКЛЮЧЕНИЯ", color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 16.dp))
+    val connecting = status.contains("ПОДКЛЮЧАЕМСЯ") || status.contains("ОТКЛЮЧАЕМСЯ")
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(Modifier.height(8.dp))
+        Text(
+            if (connected) "Персик защищает твоё соединение" else if (connecting) "Устанавливаем защищённое соединение…" else "Твой интернет под защитой Персика",
+            color = white, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(10.dp))
+        Image(
+            painter = painterResource(R.drawable.persik_mascot),
+            contentDescription = "Персик — маскот приложения",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(250.dp)
+        )
+        if (connecting) {
+            Spacer(Modifier.height(4.dp))
+            CircularProgressIndicator(color = gold, strokeWidth = 4.dp, modifier = Modifier.size(34.dp))
+            Spacer(Modifier.height(7.dp))
+            Text("Пожалуйста, подождите", color = Color(0xFFD4E8D0), fontSize = 12.sp)
+        } else {
+            Spacer(Modifier.height(12.dp))
+            Surface(
+                color = if (connected) Color(0xFF168D27) else orange,
+                shape = RoundedCornerShape(30.dp),
+                shadowElevation = 10.dp,
+                modifier = Modifier.fillMaxWidth().clickable { onConnect() }
+            ) {
+                Text(
+                    if (connected) "ОТКЛЮЧИТЬ" else "ПОДКЛЮЧИТЬ",
+                    color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp,
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 18.dp)
+                )
+            }
         }
-        Spacer(Modifier.height(13.dp))
+        Spacer(Modifier.height(14.dp))
         DarkCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(painter = painterResource(R.drawable.lapka), contentDescription = "Лапка Персика — палец вверх", contentScale = ContentScale.Fit, modifier = Modifier.size(42.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(if (connected) "🟢" else "🛡", fontSize = 25.sp)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(country, color = white, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text(if (hasConfig) "Конфигурация добавлена" else "Сервер ещё не настроен", color = Color(0xFFB8E6AF), fontSize = 12.sp)
-                    Text("Ваш IP: ${if (connected) "проверка недоступна" else "не подключён"}", color = white, fontSize = 12.sp)
+                    Text(
+                        if (connected) "Успешно подключено" else if (connecting) "Подключение…" else "VPN не подключён",
+                        color = white, fontSize = 15.sp, fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        if (connected) "Сервер: Германия" else if (hasConfig) "Готов к защищённому подключению" else "Добавьте личный VPN-ключ в профиле",
+                        color = Color(0xFFB8E6AF), fontSize = 11.sp
+                    )
                 }
-                Text("▮▮▮▮", color = lime, fontSize = 16.sp)
+                Text(if (connected) "АКТИВЕН" else "ОЖИДАНИЕ", color = if (connected) lime else gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
-            Spacer(Modifier.height(12.dp))
-            OrangeButton("◎  Выбрать сервер  ›", onServers)
-        }
-        Spacer(Modifier.height(11.dp))
-        DarkCard {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Info("🛡", "Безопасность", if (connected) "Активна" else "Ожидание")
-                Info("⚡", "Скорость", "—")
-                Info("∞", "Трафик", "Без лимита*")
-            }
-            Text(status, color = white, fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
         }
         Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            StatCard("⚡", "Скорость", "—", Modifier.weight(1f))
+            StatCard("⇅", "Трафик", "—", Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(9.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            StatCard("◉", "Ваш IP", if (connected) "Определяется" else "—", Modifier.weight(1f))
+            StatCard("◷", "Время", if (connected) "Подключено" else "—", Modifier.weight(1f))
+        }
+        if (status.startsWith("ОШИБКА") || status.startsWith("НУЖНО") || status.startsWith("СНАЧАЛА")) {
+            Spacer(Modifier.height(9.dp))
+            Text(status, color = Color(0xFFFFC078), fontSize = 11.sp, textAlign = TextAlign.Center)
+        }
+        Spacer(Modifier.height(12.dp))
     }
 }
 
+@Composable
+private fun StatCard(icon: String, title: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier.clip(RoundedCornerShape(19.dp)).background(card)
+            .border(1.dp, Color(0x5577C75D), RoundedCornerShape(19.dp)).padding(vertical = 13.dp, horizontal = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(icon, color = gold, fontSize = 20.sp)
+        Spacer(Modifier.height(3.dp))
+        Text(title, color = Color(0xFFD4E8D0), fontSize = 10.sp)
+        Text(value, color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+    }
+}
 @Composable
 private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: () -> Unit) {
     val countries = listOf("🇷🇺" to "Россия", "🇩🇪" to "Германия", "🇫🇷" to "Франция", "🇳🇱" to "Нидерланды", "🇵🇱" to "Польша", "🇺🇸" to "США", "🇬🇧" to "Великобритания", "🇨🇦" to "Канада", "🇹🇷" to "Турция")
