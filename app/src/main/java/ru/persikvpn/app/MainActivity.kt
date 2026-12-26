@@ -177,18 +177,17 @@ private fun HomePage(status: String, hasConfig: Boolean, country: String, onConn
         Spacer(Modifier.height(13.dp))
         DarkCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(painter = painterResource(R.drawable.persik_paw_thumb), contentDescription = "Лапка Персика — палец вверх", contentScale = ContentScale.Fit, modifier = Modifier.size(42.dp))
+                Image(painter = painterResource(R.drawable.lapka), contentDescription = "Лапка Персика — палец вверх", contentScale = ContentScale.Fit, modifier = Modifier.size(42.dp))
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Автоматический выбор", color = white, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text(if (hasConfig) "Будет использован добавленный сервер: $country" else "Нет настроенных серверов", color = Color(0xFFB8E6AF), fontSize = 11.sp)
+                    Text(country, color = white, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(if (hasConfig) "Конфигурация добавлена" else "Сервер ещё не настроен", color = Color(0xFFB8E6AF), fontSize = 12.sp)
                     Text("Ваш IP: ${if (connected) "проверка недоступна" else "не подключён"}", color = white, fontSize = 12.sp)
                 }
                 Text("▮▮▮▮", color = lime, fontSize = 16.sp)
             }
             Spacer(Modifier.height(12.dp))
-            OrangeButton("⚡  АВТО — ПОДКЛЮЧИТЬСЯ", onConnect)
-            Text("Автовыбор пока использует единственную добавленную конфигурацию. Проверка нескольких серверов появится после подключения серверного списка.", color = Color(0xFFD4E8D0), fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+            OrangeButton("◎  Выбрать сервер  ›", onServers)
         }
         Spacer(Modifier.height(11.dp))
         DarkCard {
