@@ -58,7 +58,12 @@ data class VpnGateServer(
 }
 
 object VpnGateRepository {
-    private const val API_URL = "https://www.vpngate.net/api/iphone/"
+    // VPN Gate may be unreachable on some mobile networks. Try independent HTTPS mirrors first.
+    private val API_URLS = listOf(
+        "https://cdn.jsdelivr.net/gh/AbolDev/vpngate-mirror@main/vpngate.csv",
+        "https://raw.githubusercontent.com/AbolDev/vpngate-mirror/main/vpngate.csv",
+        "https://www.vpngate.net/api/iphone/"
+    )
     @Volatile private var memoryCache: List<VpnGateServer> = emptyList()
     @Volatile private var lastCsv: String = ""
 
@@ -89,14 +94,19 @@ object VpnGateRepository {
         }
     }
 
-    /** Explicit refresh used by the refresh button and periodic refresh. */
+    /** Explicit refresh: try mirrors and keep the last known-good cache on network failure. */
     fun refreshServers(cacheFile: File? = null): List<VpnGateServer> {
-        val fresh = fetchServers()
-        if (fresh.isNotEmpty()) {
-            memoryCache = fresh
-            saveCache(cacheFile)
+        val cached = loadCachedServers(cacheFile)
+        return try {
+            val fresh = fetchServers()
+            if (fresh.isNotEmpty()) {
+                memoryCache = fresh
+                saveCache(cacheFile)
+                fresh
+            } else cached
+        } catch (e: Exception) {
+            if (cached.isNotEmpty()) cached else throw e
         }
-        return fresh
     }
 
     private fun saveCache(cacheFile: File?) {
@@ -106,22 +116,33 @@ object VpnGateRepository {
     }
 
     private fun fetchServers(): List<VpnGateServer> {
-        val connection = (URL(API_URL).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 5_000
-            readTimeout = 8_000
-            setRequestProperty("User-Agent", "PersikVPN-Android")
-            setRequestProperty("Accept", "text/csv")
+        val failures = mutableListOf<String>()
+        for (apiUrl in API_URLS) {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 4_000
+                    readTimeout = 7_000
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "PersikVPN-Android")
+                    setRequestProperty("Accept", "text/csv")
+                    setRequestProperty("Cache-Control", "no-cache")
+                }
+                val code = connection.responseCode
+                if (code !in 200..299) throw IllegalStateException("HTTP $code")
+                val csv = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val parsed = parseCsv(csv)
+                if (parsed.isEmpty()) throw IllegalStateException("В источнике нет подходящих серверов")
+                lastCsv = csv
+                return parsed
+            } catch (e: Exception) {
+                failures += "${URL(apiUrl).host}: ${e.message ?: e.javaClass.simpleName}"
+            } finally {
+                connection?.disconnect()
+            }
         }
-        val csv = try {
-            val code = connection.responseCode
-            if (code !in 200..299) throw IllegalStateException("VPN Gate HTTP $code")
-            connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        } finally {
-            connection.disconnect()
-        }
-        lastCsv = csv
-        return parseCsv(csv)
+        throw IllegalStateException("Не удалось загрузить список ни из одного источника. " + failures.joinToString(" | "))
     }
 
     private fun parseCsv(csv: String): List<VpnGateServer> {
