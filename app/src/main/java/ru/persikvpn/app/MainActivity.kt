@@ -4,6 +4,7 @@ import android.app.Activity
 import android.net.VpnService
 import android.net.Uri
 import android.net.TrafficStats
+import android.content.ClipData
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -52,6 +53,7 @@ import com.wireguard.android.backend.Tunnel
 import com.wireguard.config.Config
 import java.io.ByteArrayInputStream
 import java.io.File
+import androidx.core.content.FileProvider
 import java.util.concurrent.Executors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -141,7 +143,8 @@ class MainActivity : ComponentActivity() {
                 PersikApp(status, hasConfig, subscriptionActive, subscriptionExpiry, accountMessage,
                     onConnect = { if (status == "ПОДКЛЮЧЕНО") disconnectTunnel() else requestConnect() },
                     onPair = { pairingLauncher.launch(Intent(this, PairingActivity::class.java)) },
-                    onImport = { picker.launch(arrayOf("*/*")) })
+                    onImport = { picker.launch(arrayOf("*/*")) },
+                    onOpenVpnProfile = { exportVpnGateProfile(it) })
             }
         }
         loadAccount()
@@ -189,6 +192,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+
+    private fun exportVpnGateProfile(server: VpnGateServer) {
+        try {
+            val file = File(cacheDir, "vpngate-" + server.countryCode + "-" + server.ip.replace('.', '-') + ".ovpn")
+            file.writeText(server.openVpnConfig, Charsets.UTF_8)
+            val uri = FileProvider.getUriForFile(this, packageName + ".fileprovider", file)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/x-openvpn-profile"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                clipData = ClipData.newUri(contentResolver, "OpenVPN profile", uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(intent, "Открыть профиль VPN Gate"))
+            status = "ПРОФИЛЬ VPN GATE ПЕРЕДАН В OPENVPN"
+        } catch (e: Exception) {
+            status = "НЕ УДАЛОСЬ ПЕРЕДАТЬ ПРОФИЛЬ: " + (e.message ?: "ошибка")
+        }
+    }
+
     private fun requestConnect() {
         if (config == null) { pairingLauncher.launch(Intent(this, PairingActivity::class.java)); return }
         val intent = VpnService.prepare(this)
@@ -220,7 +242,7 @@ private enum class Tab(val title: String, val icon: String) {
 }
 
 @Composable
-private fun PersikApp(status: String, hasConfig: Boolean, subscriptionActive: Boolean, subscriptionExpiry: Long, accountMessage: String, onConnect: () -> Unit, onPair: () -> Unit, onImport: () -> Unit) {
+private fun PersikApp(status: String, hasConfig: Boolean, subscriptionActive: Boolean, subscriptionExpiry: Long, accountMessage: String, onConnect: () -> Unit, onPair: () -> Unit, onImport: () -> Unit, onOpenVpnProfile: (VpnGateServer) -> Unit) {
     val context = LocalContext.current
     var tab by remember { mutableStateOf(Tab.HOME) }
     var country by remember { mutableStateOf("Германия") }
@@ -246,7 +268,7 @@ private fun PersikApp(status: String, hasConfig: Boolean, subscriptionActive: Bo
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (tab) {
                     Tab.HOME -> HomePage(status, hasConfig, onConnect)
-                    Tab.SERVERS -> ServersPage(country, onSelect = { country = it; tab = Tab.HOME }, onImport = onImport)
+                    Tab.SERVERS -> ServersPage(country, onSelect = { country = it; tab = Tab.HOME }, onImport = onImport, onOpenVpnProfile = onOpenVpnProfile)
                     Tab.PREMIUM -> PremiumPage(subscriptionActive, subscriptionExpiry, accountMessage, onOpenBot = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/Persikkvpn_bot"))) })
                     Tab.PROFILE -> ProfilePage(hasConfig, subscriptionActive, subscriptionExpiry, accountMessage, onPair)
                 }
@@ -508,7 +530,9 @@ private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: (
                         Spacer(Modifier.height(7.dp))
                         Text("Оператор: ${server.operator.ifBlank { "не указан" }}", color = Color(0xFFD4E8D0), fontSize = 10.sp)
                         Text("Политика логирования: ${server.logPolicy.ifBlank { "не указана" }}", color = Color(0xFFFFC078), fontSize = 10.sp)
-                        Text("Профиль OpenVPN получен. Встроенное подключение ещё не подключено.", color = gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Профиль готов. Для подключения нужен установленный OpenVPN-клиент.", color = gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(8.dp))
+                        OrangeButton("ОТКРЫТЬ В OPENVPN", onClick = { onOpenVpnProfile(server) })
                     }
                 }
             }
