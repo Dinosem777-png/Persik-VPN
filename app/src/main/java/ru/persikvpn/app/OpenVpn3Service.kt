@@ -108,7 +108,7 @@ class OpenVpn3Service : VpnService() {
                 override fun tun_builder_exclude_route(address: String, prefixLength: Int, metric: Int, ipv6: Boolean): Boolean {
                     return try {
                         if (Build.VERSION.SDK_INT >= 33) {
-                            builder?.excludeRoute(android.net.IpPrefix(address, prefixLength))
+                            builder?.excludeRoute(android.net.IpPrefix(InetAddress.getByName(address), prefixLength))
                         }
                         true
                     } catch (_: Exception) { false }
@@ -123,7 +123,7 @@ class OpenVpn3Service : VpnService() {
                         for (priority in 0..32) {
                             val server = servers.get(priority) ?: continue
                             val addresses = server.addresses
-                            for (i in 0 until addresses.size()) {
+                            for (i in 0 until addresses.size) {
                                 val address = addresses.get(i).address
                                 if (address.isNotBlank()) {
                                     b.addDnsServer(InetAddress.getByName(address))
