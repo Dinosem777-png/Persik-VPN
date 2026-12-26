@@ -122,7 +122,7 @@ private enum class Tab(val title: String, val icon: String) {
 private fun PersikApp(status: String, hasConfig: Boolean, onConnect: () -> Unit, onImport: () -> Unit) {
     var tab by remember { mutableStateOf(Tab.HOME) }
     var country by remember { mutableStateOf("Германия") }
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF247D17), forest, Color(0xFF031B0A))))) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF39A91B), Color(0xFF147B18), Color(0xFF064018), Color(0xFF031B0A))))) {
         GrassBackground(Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -167,25 +167,41 @@ private fun GrassBackground(modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height
-        for (i in 0..180) {
-            val x = (i * 73f % w)
-            val base = h - (i * 29f % (h * 0.42f))
-            val len = 18f + (i * 17f % 62f)
-            val sway = ((i % 7) - 3) * 5f
-            val color = when (i % 4) {
-                0 -> Color(0xFF78D52B)
-                1 -> Color(0xFF2E9C19)
-                2 -> Color(0xFFB2E94B)
-                else -> Color(0xFF126A18)
-            }
-            drawLine(color, androidx.compose.ui.geometry.Offset(x, base),
-                androidx.compose.ui.geometry.Offset(x + sway, base - len), strokeWidth = 1.5f + (i % 3))
+        // Warm green bokeh glow in the upper part of the screen.
+        for (i in 0..28) {
+            val x = i * 137f % w
+            val y = i * 83f % (h * 0.72f)
+            val radius = 28f + (i % 5) * 12f
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0x55D7FF42), Color(0x00D7FF42)),
+                    center = androidx.compose.ui.geometry.Offset(x, y),
+                    radius = radius
+                ),
+                radius = radius,
+                center = androidx.compose.ui.geometry.Offset(x, y)
+            )
         }
-        for (i in 0..34) {
-            val x = i * 97f % w
-            val y = h - (i * 43f % (h * 0.18f))
-            drawLine(Color(0xFF4CAF20), androidx.compose.ui.geometry.Offset(x, y),
-                androidx.compose.ui.geometry.Offset(x - 10f, y - 35f - (i % 4) * 8f), strokeWidth = 3f)
+        // Thick, layered blades of grass frame the whole lower screen.
+        for (i in 0..650) {
+            val x = i * 41f % w
+            val base = h - (i * 17f % (h * 0.72f))
+            val len = 25f + (i * 23f % 112f)
+            val sway = ((i % 9) - 4) * 5f
+            val c = when (i % 5) {
+                0 -> Color(0xFF9BEA35)
+                1 -> Color(0xFF55C51E)
+                2 -> Color(0xFF2D9B18)
+                3 -> Color(0xFFB7F45A)
+                else -> Color(0xFF16751A)
+            }
+            val blade = Path().apply {
+                moveTo(x, base)
+                quadraticTo(x + sway * 0.35f, base - len * 0.58f, x + sway, base - len)
+                quadraticTo(x + sway * 0.45f, base - len * 0.56f, x + 1.5f, base)
+                close()
+            }
+            drawPath(blade, c.copy(alpha = 0.92f))
         }
     }
 }
