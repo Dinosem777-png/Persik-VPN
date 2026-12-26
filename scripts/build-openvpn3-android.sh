@@ -2,14 +2,14 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+: "${ANDROID_NDK_HOME:?`ANDROID_NDK_HOME` must point to the installed Android NDK}"
+: "${VCPKG_ROOT:?`VCPKG_ROOT` must point to a vcpkg checkout}"
 HOST_TAG="linux-x86_64"
 NDK_BIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$HOST_TAG/bin"
 ANDROID_CC="$NDK_BIN/aarch64-linux-android26-clang"
 ANDROID_CXX="$NDK_BIN/aarch64-linux-android26-clang++"
 test -x "$ANDROID_CC"
 test -x "$ANDROID_CXX"
-: "${ANDROID_NDK_HOME:?`ANDROID_NDK_HOME` must point to the installed Android NDK}"
-: "${VCPKG_ROOT:?`VCPKG_ROOT` must point to a vcpkg checkout}"
 
 cmake -S "$ROOT/app/src/main/cpp" -B "$ROOT/build/openvpn3-android" \
   -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
