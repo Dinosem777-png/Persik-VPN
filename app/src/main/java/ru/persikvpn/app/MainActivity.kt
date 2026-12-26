@@ -588,7 +588,7 @@ private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: (
                     }
                     Spacer(Modifier.height(5.dp))
                     Text(
-                        "Пинг: ${if (server.pingMs >= 0) "${server.pingMs} мс" else "—"}   •   Скорость: ${String.format(Locale.US, "%.1f", server.speedMbps)} Мбит/с   •   Сессии: ${server.sessions}",
+                        "Рейтинг: ${server.qualityScore}/115   •   Пинг: ${if (server.pingMs >= 0) "${server.pingMs} мс" else "—"}   •   Скорость: ${String.format(Locale.US, "%.1f", server.speedMbps)} Мбит/с   •   Сессии: ${server.sessions}",
                         color = white, fontSize = 10.sp
                     )
                     if (isSelected) {
