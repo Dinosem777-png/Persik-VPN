@@ -70,3 +70,5 @@ jobs:
 # Rebuild after Kotlin country flag fix.
 
 # Include ten-minute VPN Gate catalogue refresh.
+
+# Trigger Android NDK toolchain rebuild.
