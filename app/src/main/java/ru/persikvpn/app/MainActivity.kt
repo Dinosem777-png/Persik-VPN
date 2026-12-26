@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val value = intent?.getStringExtra(OpenVpn3Service.EXTRA_STATUS) ?: return
             status = value
-            usingOpenVpn = !value.startsWith("ОТКЛЮЧЕНО") && !value.startsWith("ОШИБКА")
+            usingOpenVpn = !value.startsWith("ОТКЛЮЧЕНО") && !value.startsWith("ОШИБКА") && !value.startsWith("ТАЙМ-АУТ")
         }
     }
     private var hasConfig by mutableStateOf(false)
@@ -164,7 +164,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 PersikApp(status, hasConfig, subscriptionActive, subscriptionExpiry, accountMessage,
                     onConnect = {
-                        val activeAttempt = status.contains("ПОДКЛЮЧ") || status.contains("СОЕДИН") || status.contains("ОЖИДАЕМ") || status.contains("ПОИСК СЕРВЕРА")
+                        val activeAttempt = status.contains("ПОДКЛЮЧ") || status.contains("СОЕДИН") || status.contains("ОЖИДАЕМ") || status.contains("ПОИСК") || status.contains("СВЯЗЬ") || status.contains("ПРОВЕРКА")
                         if (status == "ПОДКЛЮЧЕНО" || activeAttempt) {
                             if (usingOpenVpn) disconnectOpenVpn() else disconnectTunnel()
                         } else requestConnect()
@@ -344,7 +344,7 @@ private fun PawDecorations() {
 @Composable
 private fun HomePage(status: String, hasConfig: Boolean, onConnect: () -> Unit) {
     val connected = status == "ПОДКЛЮЧЕНО"
-    val connecting = status.contains("ПОДКЛЮЧАЕМСЯ") || status.contains("ОТКЛЮЧАЕМСЯ")
+    val connecting = !connected && (status.contains("ПОДКЛЮЧ") || status.contains("СОЕДИН") || status.contains("ОЖИДАЕМ") || status.contains("ПОИСК") || status.contains("СВЯЗЬ") || status.contains("ПРОВЕРКА") || status.contains("ОТКЛЮЧАЕМ"))
     var speedText by remember { mutableStateOf("—") }
     var trafficText by remember { mutableStateOf("—") }
     var uptimeText by remember { mutableStateOf("—") }
