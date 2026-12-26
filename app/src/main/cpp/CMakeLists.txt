@@ -25,8 +25,8 @@ add_custom_command(
         -package ru.persikvpn.openvpn3
         -outdir "${SWIG_OUT}"
         -o "${SWIG_OUT}/ovpncli_wrap.cxx"
-        -I"${OPENVPN3_ROOT}/client"
-        -I"${OPENVPN3_ROOT}"
+        -I${OPENVPN3_ROOT}/client
+        -I${OPENVPN3_ROOT}
         "${OPENVPN3_ROOT}/client/ovpncli.i"
     DEPENDS
         "${OPENVPN3_ROOT}/client/ovpncli.i"
