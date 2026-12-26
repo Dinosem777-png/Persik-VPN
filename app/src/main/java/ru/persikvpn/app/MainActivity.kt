@@ -493,16 +493,20 @@ private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: (
     }
 
     LaunchedEffect(refreshToken) {
-        loading = servers.isEmpty()
+        val cache = File(context.cacheDir, "vpngate-servers.csv")
         error = ""
+        if (refreshToken == 0) {
+            val cached = withContext(Dispatchers.IO) { VpnGateRepository.loadCachedServers(cache) }
+            if (cached.isNotEmpty()) {
+                servers = cached
+                loading = false
+            } else loading = true
+        } else if (servers.isEmpty()) loading = true
         try {
-            val cache = File(context.cacheDir, "vpngate-servers.csv")
-            servers = withContext(Dispatchers.IO) {
-                if (refreshToken == 0) VpnGateRepository.loadServers(cache)
-                else VpnGateRepository.refreshServers(cache)
-            }
+            val fresh = withContext(Dispatchers.IO) { VpnGateRepository.refreshServers(cache) }
+            if (fresh.isNotEmpty()) servers = fresh
         } catch (e: Exception) {
-            error = e.message ?: "Не удалось загрузить список"
+            if (servers.isEmpty()) error = e.message ?: "Не удалось загрузить список"
         } finally {
             loading = false
         }
