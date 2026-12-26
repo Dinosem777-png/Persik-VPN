@@ -288,20 +288,20 @@ private fun PersikApp(status: String, hasConfig: Boolean, subscriptionActive: Bo
         Box(Modifier.fillMaxSize().background(Color(0x33031B0A)))
         PawDecorations()
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
-            if (tab != Tab.PREMIUM) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Персик", color = white, fontSize = 27.sp, fontWeight = FontWeight.Black)
-                        Spacer(Modifier.width(5.dp))
-                        Text("VPN", color = gold, fontSize = 27.sp, fontWeight = FontWeight.Black)
-                    }
-                    Text("⚙", color = white, fontSize = 26.sp, modifier = Modifier.clickable { tab = Tab.PROFILE })
+            if (tab == Tab.HOME || tab == Tab.PROFILE) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 10.dp)) {
+                    Text(if (tab == Tab.HOME) "ПЕРСИК VPN" else "ПРОФИЛЬ",
+                        color = if (tab == Tab.HOME) white else gold,
+                        fontSize = if (tab == Tab.HOME) 29.sp else 31.sp,
+                        fontWeight = FontWeight.Black,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.align(Alignment.Center).fillMaxWidth())
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (tab) {
                     Tab.HOME -> HomePage(status, hasConfig, onConnect)
-                    Tab.SERVERS -> ServersPage(country, onSelect = { country = it; tab = Tab.HOME }, onImport = onImport, onOpenVpnProfile = onOpenVpnProfile)
+                    Tab.SERVERS -> ServersPage(country, onSelect = { country = it; tab = Tab.HOME }, onImport = onImport, onOpenVpnProfile = { server -> tab = Tab.HOME; onOpenVpnProfile(server) })
                     Tab.PREMIUM -> PremiumPage(subscriptionActive, subscriptionExpiry, accountMessage, onBack = { tab = Tab.HOME }, onOpenBot = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/Persikkvpn_bot"))) })
                     Tab.PROFILE -> ProfilePage(hasConfig, subscriptionActive, subscriptionExpiry, accountMessage, onPair)
                 }
@@ -550,12 +550,18 @@ private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: (
                 OrangeButton("Повторить загрузку", onClick = { refreshToken++ })
             }
         } else {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Найдено серверов: ${servers.size}", color = lime, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text("↻ Обновить", color = gold, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clickable { refreshToken++ }.padding(6.dp))
+            DarkCard {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text("НАЙДЕНО СЕРВЕРОВ", color = Color(0xFFD4E8D0), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("${servers.size}", color = lime, fontSize = 28.sp, fontWeight = FontWeight.Black)
+                    }
+                    OrangeButton("↻  ОБНОВИТЬ", onClick = { refreshToken++ })
+                }
+                Spacer(Modifier.height(5.dp))
+                Text("Автообновление каждые 10 минут • Рейтинг расчётный, не замер скорости.",
+                    color = Color(0xFFD4E8D0), fontSize = 11.sp, lineHeight = 17.sp)
             }
-            Text("Автообновление каждые 10 минут. Рейтинг расчётный, а не замер скорости.", color = Color(0xFFBBD2B7), fontSize = 10.sp)
             Spacer(Modifier.height(7.dp))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                 (listOf("Все страны") + countryNames).forEach { name ->
@@ -668,13 +674,8 @@ private fun PremiumPage(active: Boolean, expiry: Long, message: String, onBack: 
 private fun ProfilePage(hasConfig: Boolean, active: Boolean, expiry: Long, message: String, onPair: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 15.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Профиль Персика", color = white, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                Text("Управление аккаунтом", color = Color(0xFFD4E8D0), fontSize = 12.sp)
-            }
-            Text("🐾", fontSize = 36.sp)
-        }
+        Text("УПРАВЛЕНИЕ АККАУНТОМ", color = Color(0xFFD4E8D0), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(12.dp))
         OrangeButton(if (hasConfig) "🍑  Перепривязать Telegram" else "🍑  Привязать Telegram", onPair)
         Spacer(Modifier.height(12.dp))
