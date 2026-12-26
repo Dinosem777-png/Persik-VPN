@@ -2,6 +2,7 @@ package ru.persikvpn.app
 
 import android.app.Activity
 import android.net.VpnService
+import android.net.Uri
 import android.net.TrafficStats
 import android.content.Intent
 import android.os.Bundle
@@ -243,7 +244,7 @@ private fun PersikApp(status: String, hasConfig: Boolean, subscriptionActive: Bo
                 when (tab) {
                     Tab.HOME -> HomePage(status, hasConfig, onConnect)
                     Tab.SERVERS -> ServersPage(country, onSelect = { country = it; tab = Tab.HOME }, onImport = onImport)
-                    Tab.PREMIUM -> PremiumPage(subscriptionActive, subscriptionExpiry, accountMessage)
+                    Tab.PREMIUM -> PremiumPage(subscriptionActive, subscriptionExpiry, accountMessage, onOpenBot = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/Persikkvpn_bot"))) })
                     Tab.PROFILE -> ProfilePage(hasConfig, subscriptionActive, subscriptionExpiry, accountMessage, onPair)
                 }
             }
@@ -422,7 +423,7 @@ private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: (
 }
 
 @Composable
-private fun PremiumPage(active: Boolean, expiry: Long, message: String) {
+private fun PremiumPage(active: Boolean, expiry: Long, message: String, onOpenBot: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("Подписка Персика", color = gold, fontSize = 24.sp, fontWeight = FontWeight.Black)
         Text("👑", fontSize = 66.sp, modifier = Modifier.padding(15.dp))
@@ -432,7 +433,23 @@ private fun PremiumPage(active: Boolean, expiry: Long, message: String) {
             Text("Премиум-возможности", color = white, fontSize = 19.sp, fontWeight = FontWeight.Bold)
             Text("• Защищённое подключение\n• Серверы в разных странах\n• Подключение нескольких устройств\n• Приоритетная поддержка", color = white, fontSize = 14.sp, lineHeight = 25.sp)
         }
-        Text("Оплата и управление подпиской подключим через Telegram-бота.", color = Color(0xFFD4E8D0), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(14.dp))
+        Spacer(Modifier.height(12.dp))
+        DarkCard {
+            Text("Управление подпиской", color = white, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                if (active && expiry > System.currentTimeMillis() / 1000L)
+                    "Подписка уже активна. Продли её заранее, чтобы не потерять доступ к Персик VPN."
+                else
+                    "Купи подписку в официальном Telegram-боте и подключайся к Персик VPN.",
+                color = Color(0xFFD4E8D0), fontSize = 14.sp, lineHeight = 20.sp
+            )
+            Spacer(Modifier.height(12.dp))
+            OrangeButton(
+                if (active && expiry > System.currentTimeMillis() / 1000L) "✈  ПРОДЛИТЬ ПОДПИСКУ" else "✈  КУПИТЬ ПОДПИСКУ",
+                onOpenBot
+            )
+        }
     }
 }
 
@@ -481,7 +498,7 @@ private fun SubscriptionCard(active: Boolean, expiry: Long, message: String) {
         Text(if (active && remaining > 0) "🟢 ПОДПИСКА АКТИВНА" else "🔒 ПОДПИСКА НЕ АКТИВНА",
             color = if (active && remaining > 0) lime else gold, fontWeight = FontWeight.Black, fontSize = 15.sp)
         Spacer(Modifier.height(6.dp))
-        Text(if (active && remaining > 0) "$days дн. $hours ч. $minutes мин. осталось" else message,
+        Text(if (active && remaining > 0) "$days дн. $hours ч. $minutes мин. ${remaining % 60} сек. осталось" else message,
             color = white, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         Text("Действует до: $date", color = Color(0xFFD4E8D0), fontSize = 12.sp)
     }
