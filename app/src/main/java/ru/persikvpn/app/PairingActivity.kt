@@ -6,6 +6,11 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import android.view.Gravity
+import android.graphics.Typeface
+import android.widget.ImageView
+import android.animation.ObjectAnimator
+import android.animation.AnimatorSet
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -31,17 +36,30 @@ class PairingActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(28, 36, 28, 28)
-            setBackgroundColor(0xFF062C12.toInt())
+            setBackgroundResource(R.drawable.grass_background)
         }
+        val mascot = ImageView(this).apply {
+            setImageResource(R.drawable.persik_mascot)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        root.addView(mascot, LinearLayout.LayoutParams(190, 170).apply { gravity = Gravity.CENTER })
+        val pulse = AnimatorSet().apply {
+            playTogether(ObjectAnimator.ofFloat(mascot, "scaleX", 0.96f, 1.04f), ObjectAnimator.ofFloat(mascot, "scaleY", 0.96f, 1.04f))
+            duration = 1500
+            interpolator = AccelerateDecelerateInterpolator()
+        }
+        pulse.start()
         root.addView(TextView(this).apply {
             text = "🍑 Персик VPN"
-            textSize = 27f
+            textSize = 29f
+            typeface = Typeface.create("sans-serif-rounded", Typeface.BOLD)
             setTextColor(0xFFFFF8E8.toInt())
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(-1, -2))
         root.addView(TextView(this).apply {
             text = "Привязка через Telegram"
-            textSize = 18f
+            textSize = 19f
+            typeface = Typeface.create("sans-serif-rounded", Typeface.BOLD)
             setTextColor(0xFFFFC21A.toInt())
             gravity = Gravity.CENTER
             setPadding(0, 20, 0, 18)
