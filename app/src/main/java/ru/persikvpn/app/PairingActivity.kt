@@ -17,7 +17,6 @@ import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 
 class PairingActivity : Activity() {
     private val api = "https://109-120-140-211.sslip.io"
@@ -49,7 +48,7 @@ class PairingActivity : Activity() {
         })
         input = EditText(this).apply {
             hint = "Вставь код из Telegram"
-            singleLine = true
+            setSingleLine(true)
             textSize = 18f
             setTextColor(0xFF111111.toInt())
             setHintTextColor(0xFF666666.toInt())
