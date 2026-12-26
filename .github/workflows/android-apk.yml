@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [ main, feature/vpngate-free-servers ]
+    branches: [ main, feature/vpngate-free-servers, feature/openvpn3-in-app ]
   workflow_dispatch:
 
 permissions:
