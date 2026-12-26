@@ -26,6 +26,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -283,38 +286,36 @@ private fun PersikApp(status: String, hasConfig: Boolean, subscriptionActive: Bo
     Box(Modifier.fillMaxSize()) {
         Image(painter = painterResource(R.drawable.grass_background), contentDescription = "Зелёная трава", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Color(0x33031B0A)))
+        PawDecorations()
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("🐾", fontSize = 25.sp)
-                    Text("🐾", fontSize = 25.sp, modifier = Modifier.offset(x = 9.dp, y = (-8).dp))
-                }
-                Spacer(Modifier.width(8.dp))
-                Column(Modifier.weight(1f)) {
-                    Row {
+            if (tab != Tab.PREMIUM) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         Text("Персик", color = white, fontSize = 27.sp, fontWeight = FontWeight.Black)
                         Spacer(Modifier.width(5.dp))
                         Text("VPN", color = gold, fontSize = 27.sp, fontWeight = FontWeight.Black)
                     }
+                    Text("⚙", color = white, fontSize = 26.sp, modifier = Modifier.clickable { tab = Tab.PROFILE })
                 }
-                Text("⚙", color = white, fontSize = 26.sp, modifier = Modifier.clickable { tab = Tab.PROFILE })
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (tab) {
                     Tab.HOME -> HomePage(status, hasConfig, onConnect)
                     Tab.SERVERS -> ServersPage(country, onSelect = { country = it; tab = Tab.HOME }, onImport = onImport, onOpenVpnProfile = onOpenVpnProfile)
-                    Tab.PREMIUM -> PremiumPage(subscriptionActive, subscriptionExpiry, accountMessage, onOpenBot = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/Persikkvpn_bot"))) })
+                    Tab.PREMIUM -> PremiumPage(subscriptionActive, subscriptionExpiry, accountMessage, onBack = { tab = Tab.HOME }, onOpenBot = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/Persikkvpn_bot"))) })
                     Tab.PROFILE -> ProfilePage(hasConfig, subscriptionActive, subscriptionExpiry, accountMessage, onPair)
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 6.dp)
-                .clip(RoundedCornerShape(17.dp)).background(Color(0xF0062410))
-                .border(1.dp, Color(0x6675C95A), RoundedCornerShape(17.dp)).padding(vertical = 7.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly) {
-                Tab.values().forEach { item ->
-                    Column(Modifier.weight(1f).clickable { tab = item }.padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(item.icon, color = if (tab == item) gold else white, fontSize = 23.sp)
-                        Text(item.title, color = if (tab == item) gold else white, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            if (tab != Tab.PREMIUM) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 6.dp)
+                    .clip(RoundedCornerShape(17.dp)).background(Color(0xF0062410))
+                    .border(1.dp, Color(0x6675C95A), RoundedCornerShape(17.dp)).padding(vertical = 7.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly) {
+                    Tab.values().forEach { item ->
+                        Column(Modifier.weight(1f).clickable { tab = item }.padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(item.icon, color = if (tab == item) gold else white, fontSize = 23.sp)
+                            Text(item.title, color = if (tab == item) gold else white, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -322,6 +323,18 @@ private fun PersikApp(status: String, hasConfig: Boolean, subscriptionActive: Bo
     }
 }
 
+
+@Composable
+private fun PawDecorations() {
+    Box(Modifier.fillMaxSize()) {
+        val paw = Color(0x33FFF3D2)
+        Text("🐾", color = paw, fontSize = 54.sp, modifier = Modifier.align(Alignment.TopStart).offset(x = 14.dp, y = 110.dp))
+        Text("🐾", color = paw, fontSize = 42.sp, modifier = Modifier.align(Alignment.TopEnd).offset(x = (-20).dp, y = 230.dp))
+        Text("🐾", color = paw, fontSize = 62.sp, modifier = Modifier.align(Alignment.CenterStart).offset(x = 8.dp, y = 60.dp))
+        Text("🐾", color = paw, fontSize = 48.sp, modifier = Modifier.align(Alignment.CenterEnd).offset(x = (-8).dp, y = (-45).dp))
+        Text("🐾", color = paw, fontSize = 58.sp, modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-28).dp, y = (-95).dp))
+    }
+}
 
 @Composable
 private fun HomePage(status: String, hasConfig: Boolean, onConnect: () -> Unit) {
@@ -374,7 +387,7 @@ private fun HomePage(status: String, hasConfig: Boolean, onConnect: () -> Unit) 
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val mascotSize = (maxHeight * 0.37f).coerceIn(150.dp, 228.dp)
+        val mascotSize = (maxHeight * 0.44f).coerceIn(175.dp, 270.dp)
         Column(
             Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -386,20 +399,29 @@ private fun HomePage(status: String, hasConfig: Boolean, onConnect: () -> Unit) 
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(mascotSize)
             )
-            if (connecting) {
-                CircularProgressIndicator(color = gold, strokeWidth = 4.dp, modifier = Modifier.size(30.dp))
-                Text("Устанавливаем защищённое соединение…", color = white, fontSize = 13.sp, textAlign = TextAlign.Center)
-            } else {
-                Surface(
-                    color = if (connected) Color(0xFF168D27) else orange,
-                    shape = RoundedCornerShape(24.dp),
-                    shadowElevation = 10.dp,
-                    modifier = Modifier.fillMaxWidth().clickable { onConnect() }
-                ) {
+            val buttonInteraction = remember { MutableInteractionSource() }
+            val buttonPressed by buttonInteraction.collectIsPressedAsState()
+            Surface(
+                color = when {
+                    connected -> Color(0xFF168D27)
+                    connecting -> Color(0xFFB96812)
+                    else -> orange
+                },
+                shape = RoundedCornerShape(24.dp),
+                shadowElevation = if (buttonPressed) 2.dp else 12.dp,
+                modifier = Modifier.fillMaxWidth()
+                    .graphicsLayer { val scale = if (buttonPressed) 0.97f else 1f; scaleX = scale; scaleY = scale }
+                    .clickable(interactionSource = buttonInteraction, indication = null, enabled = !connecting) { onConnect() }
+            ) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 15.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    if (connecting) {
+                        CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(19.dp))
+                        Spacer(Modifier.width(10.dp))
+                    }
                     Text(
-                        if (connected) "ОТКЛЮЧИТЬ VPN" else "ПОДКЛЮЧИТЬ VPN",
+                        when { connected -> "ОТКЛЮЧИТЬ VPN"; connecting -> "ПОДКЛЮЧАЕМСЯ…"; else -> "ПОДКЛЮЧИТЬ VPN" },
                         color = Color.White, fontWeight = FontWeight.Black, fontSize = 17.sp,
-                        textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 15.dp)
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -471,10 +493,14 @@ private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: (
     }
 
     LaunchedEffect(refreshToken) {
-        loading = true
+        loading = servers.isEmpty()
         error = ""
         try {
-            servers = withContext(Dispatchers.IO) { VpnGateRepository.loadServers() }
+            val cache = File(context.cacheDir, "vpngate-servers.csv")
+            servers = withContext(Dispatchers.IO) {
+                if (refreshToken == 0) VpnGateRepository.loadServers(cache)
+                else VpnGateRepository.refreshServers(cache)
+            }
         } catch (e: Exception) {
             error = e.message ?: "Не удалось загрузить список"
         } finally {
@@ -486,18 +512,21 @@ private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: (
     val visibleServers = servers.filter { selectedCountry == "Все страны" || it.country == selectedCountry }.take(100)
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(15.dp)) {
-        Text("Серверы Персик VPN", color = white, fontSize = 23.sp, fontWeight = FontWeight.Black)
-        Spacer(Modifier.height(9.dp))
         DarkCard {
-            Text("🍑  Собственный VPN", color = gold, fontWeight = FontWeight.Black, fontSize = 16.sp)
+            Text("🍑  СЕРВЕРЫ ПЕРСИК VPN", color = gold, fontWeight = FontWeight.Black, fontSize = 20.sp)
+            Text("ТВОИ СОБСТВЕННЫЕ СЕРВЕРЫ", color = white, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Spacer(Modifier.height(5.dp))
             Text("WireGuard • Германия • Aéza", color = Color(0xFFD4E8D0), fontSize = 12.sp)
-            Text("Твой основной сервер Персик VPN", color = white, fontSize = 11.sp)
+            Text("Персональное защищённое подключение", color = white, fontSize = 11.sp)
             Spacer(Modifier.height(9.dp))
             OrangeButton("Импортировать ключ WireGuard (.conf)", onImport)
         }
         Spacer(Modifier.height(13.dp))
-        Text("БЕСПЛАТНЫЕ СЕРВЕРЫ VPN GATE", color = gold, fontSize = 15.sp, fontWeight = FontWeight.Black)
-        Text("Добровольческие узлы. Доступность и скорость не гарантируются.", color = Color(0xFFD4E8D0), fontSize = 11.sp)
+        DarkCard {
+            Text("✦  БЕСПЛАТНЫЕ СЕРВЕРЫ", color = gold, fontSize = 18.sp, fontWeight = FontWeight.Black)
+            Text("VPN GATE • СЕТЬ ДОБРОВОЛЬЦЕВ", color = white, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Ниже — список с ориентировочным рейтингом. Фактическая скорость может отличаться.", color = Color(0xFFD4E8D0), fontSize = 11.sp)
+        }
         Spacer(Modifier.height(8.dp))
 
         if (loading) {
@@ -521,7 +550,7 @@ private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: (
                 Text("↻ Обновить", color = gold, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable { refreshToken++ }.padding(6.dp))
             }
-            Text("Автообновление каждые 10 минут, пока открыт экран.", color = Color(0xFFBBD2B7), fontSize = 10.sp)
+            Text("Автообновление каждые 10 минут. Рейтинг расчётный, а не замер скорости.", color = Color(0xFFBBD2B7), fontSize = 10.sp)
             Spacer(Modifier.height(7.dp))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                 (listOf("Все страны") + countryNames).forEach { name ->
@@ -536,7 +565,7 @@ private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: (
                 }
             }
             Spacer(Modifier.height(8.dp))
-            visibleServers.forEach { server ->
+            visibleServers.forEachIndexed { index, server ->
                 val isSelected = selectedServer?.ip == server.ip
                 Column(
                     Modifier.fillMaxWidth().padding(vertical = 3.dp)
@@ -553,6 +582,8 @@ private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: (
                             Text(server.country, color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             Text(server.ip + " • " + server.hostName, color = Color(0xFFBBD2B7), fontSize = 10.sp)
                         }
+                        Text(if (index == 0) "★ №1" else "№${index + 1}", color = gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                        Spacer(Modifier.width(7.dp))
                         Text(if (isSelected) "ВЫБРАН" else "ВЫБРАТЬ", color = if (isSelected) gold else lime, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(5.dp))
@@ -591,9 +622,16 @@ private fun countryFlag(code: String): String {
 }
 
 @Composable
-private fun PremiumPage(active: Boolean, expiry: Long, message: String, onOpenBot: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Подписка Персика", color = gold, fontSize = 24.sp, fontWeight = FontWeight.Black)
+private fun PremiumPage(active: Boolean, expiry: Long, message: String, onBack: () -> Unit, onOpenBot: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("‹", color = gold, fontSize = 38.sp, modifier = Modifier.clickable { onBack() }.padding(horizontal = 8.dp))
+            Spacer(Modifier.weight(1f))
+            Text("ПЕРСИК VPN", color = white, fontSize = 29.sp, fontWeight = FontWeight.Black)
+            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.width(24.dp))
+        }
+        Text("ПОДПИСКА", color = gold, fontSize = 26.sp, fontWeight = FontWeight.Black)
         Text("👑", fontSize = 66.sp, modifier = Modifier.padding(15.dp))
         SubscriptionCard(active, expiry, message)
         Spacer(Modifier.height(12.dp))
