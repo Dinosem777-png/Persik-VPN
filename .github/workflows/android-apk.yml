@@ -39,6 +39,7 @@ jobs:
           mkdir -p build/openvpn3-swig
           swig -c++ -java -package ru.persikvpn.openvpn3 \
             -outdir build/openvpn3-swig \
+            -o build/openvpn3-swig/ovpncli_wrap.cxx \
             -Iapp/src/main/cpp/openvpn3/client \
             -Iapp/src/main/cpp/openvpn3 \
             app/src/main/cpp/openvpn3/client/ovpncli.i
