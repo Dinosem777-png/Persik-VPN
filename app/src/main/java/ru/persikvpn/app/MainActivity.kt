@@ -124,7 +124,10 @@ private fun PersikApp(status: String, hasConfig: Boolean, onConnect: () -> Unit,
         Box(Modifier.fillMaxSize().background(Color(0x33031B0A)))
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("🐾", fontSize = 31.sp)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("🐾", fontSize = 25.sp)
+                    Text("🐾", fontSize = 25.sp, modifier = Modifier.offset(x = 9.dp, y = (-8).dp))
+                }
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Row {
@@ -174,17 +177,18 @@ private fun HomePage(status: String, hasConfig: Boolean, country: String, onConn
         Spacer(Modifier.height(13.dp))
         DarkCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("📍", fontSize = 29.sp)
+                Image(painter = painterResource(R.drawable.persik_paw_thumb), contentDescription = "Лапка Персика — палец вверх", contentScale = ContentScale.Fit, modifier = Modifier.size(42.dp))
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(country, color = white, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text(if (hasConfig) "Конфигурация добавлена" else "Сервер ещё не настроен", color = Color(0xFFB8E6AF), fontSize = 12.sp)
+                    Text("Автоматический выбор", color = white, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(if (hasConfig) "Будет использован добавленный сервер: $country" else "Нет настроенных серверов", color = Color(0xFFB8E6AF), fontSize = 11.sp)
                     Text("Ваш IP: ${if (connected) "проверка недоступна" else "не подключён"}", color = white, fontSize = 12.sp)
                 }
                 Text("▮▮▮▮", color = lime, fontSize = 16.sp)
             }
             Spacer(Modifier.height(12.dp))
-            OrangeButton("◎  Выбрать сервер  ›", onServers)
+            OrangeButton("⚡  АВТО — ПОДКЛЮЧИТЬСЯ", onConnect)
+            Text("Автовыбор пока использует единственную добавленную конфигурацию. Проверка нескольких серверов появится после подключения серверного списка.", color = Color(0xFFD4E8D0), fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
         }
         Spacer(Modifier.height(11.dp))
         DarkCard {
@@ -281,7 +285,7 @@ private fun Info(icon: String, title: String, value: String) {
 
 @Composable
 private fun DarkCard(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(card)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(card)
         .border(1.dp, Color(0x5577C75D), RoundedCornerShape(18.dp)).padding(13.dp), content = content)
 }
 
