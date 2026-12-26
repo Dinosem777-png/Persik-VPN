@@ -2,6 +2,7 @@ package ru.persikvpn.app
 
 import android.app.Activity
 import android.net.VpnService
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -63,6 +64,21 @@ class MainActivity : ComponentActivity() {
         if (result.resultCode == Activity.RESULT_OK) connectTunnel() else status = "НУЖНО РАЗРЕШЕНИЕ VPN"
     }
 
+    private val pairingLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) worker.execute {
+            try {
+                val saved = File(filesDir, "persik-wireguard.conf")
+                if (saved.exists()) {
+                    val parsed = saved.inputStream().use { Config.parse(it) }
+                    config = parsed
+                    runOnUiThread { hasConfig = true; status = "КОНФИГУРАЦИЯ ГОТОВА" }
+                } else runOnUiThread { status = "ПРИВЯЗАНО. ОЖИДАЕТСЯ ПОДПИСКА" }
+            } catch (e: Exception) {
+                runOnUiThread { status = "ОШИБКА КОНФИГУРАЦИИ: ${e.message ?: "попробуйте снова"}" }
+            }
+        }
+    }
+
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) worker.execute {
             try {
@@ -98,13 +114,14 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 PersikApp(status, hasConfig,
                     onConnect = { if (status == "ПОДКЛЮЧЕНО") disconnectTunnel() else requestConnect() },
+                    onPair = { pairingLauncher.launch(Intent(this, PairingActivity::class.java)) },
                     onImport = { picker.launch(arrayOf("*/*")) })
             }
         }
     }
 
     private fun requestConnect() {
-        if (config == null) { status = "СНАЧАЛА ДОБАВЬТЕ .CONF"; picker.launch(arrayOf("*/*")); return }
+        if (config == null) { pairingLauncher.launch(Intent(this, PairingActivity::class.java)); return }
         val intent = VpnService.prepare(this)
         if (intent != null) permission.launch(intent) else connectTunnel()
     }
@@ -134,7 +151,7 @@ private enum class Tab(val title: String, val icon: String) {
 }
 
 @Composable
-private fun PersikApp(status: String, hasConfig: Boolean, onConnect: () -> Unit, onImport: () -> Unit) {
+private fun PersikApp(status: String, hasConfig: Boolean, onConnect: () -> Unit, onPair: () -> Unit, onImport: () -> Unit) {
     var tab by remember { mutableStateOf(Tab.HOME) }
     var country by remember { mutableStateOf("Германия") }
     Box(Modifier.fillMaxSize()) {
@@ -162,7 +179,7 @@ private fun PersikApp(status: String, hasConfig: Boolean, onConnect: () -> Unit,
                     Tab.HOME -> HomePage(status, hasConfig, onConnect)
                     Tab.SERVERS -> ServersPage(country, onSelect = { country = it; tab = Tab.HOME }, onImport = onImport)
                     Tab.PREMIUM -> PremiumPage()
-                    Tab.PROFILE -> ProfilePage(hasConfig, onImport)
+                    Tab.PROFILE -> ProfilePage(hasConfig, onPair)
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 6.dp)
@@ -311,7 +328,7 @@ private fun PremiumPage() {
 }
 
 @Composable
-private fun ProfilePage(hasConfig: Boolean, onImport: () -> Unit) {
+private fun ProfilePage(hasConfig: Boolean, onPair: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(17.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Image(painter = painterResource(R.drawable.persik_mascot), contentDescription = "Персик", contentScale = ContentScale.Fit, modifier = Modifier.size(112.dp))
         Text("Персик VPN", color = white, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(8.dp))
@@ -324,7 +341,7 @@ private fun ProfilePage(hasConfig: Boolean, onImport: () -> Unit) {
             ProfileRow("ⓘ", "О приложении", "Версия 0.2")
         }
         Spacer(Modifier.height(12.dp))
-        OrangeButton(if (hasConfig) "Заменить конфигурацию .conf" else "Добавить конфигурацию .conf", onImport)
+        OrangeButton(if (hasConfig) "Перепривязать Telegram" else "Привязать Telegram", onPair)
     }
 }
 
