@@ -26,6 +26,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -399,29 +400,123 @@ private fun StatCard(icon: String, title: String, value: String, modifier: Modif
 }
 @Composable
 private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: () -> Unit) {
-    val countries = listOf("🇷🇺" to "Россия", "🇩🇪" to "Германия", "🇫🇷" to "Франция", "🇳🇱" to "Нидерланды", "🇵🇱" to "Польша", "🇺🇸" to "США", "🇬🇧" to "Великобритания", "🇨🇦" to "Канада", "🇹🇷" to "Турция")
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(17.dp)) {
-        Text("Выбор сервера", color = white, fontSize = 23.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 12.dp))
-        DarkCard { Text("⌕  Поиск страны…", color = Color.LightGray, fontSize = 14.sp) }
+    var servers by remember { mutableStateOf<List<VpnGateServer>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf("") }
+    var refreshToken by remember { mutableIntStateOf(0) }
+    var selectedCountry by remember { mutableStateOf("Все страны") }
+    var selectedServer by remember { mutableStateOf<VpnGateServer?>(null) }
+
+    LaunchedEffect(refreshToken) {
+        loading = true
+        error = ""
+        try {
+            servers = withContext(Dispatchers.IO) { VpnGateRepository.loadServers() }
+        } catch (e: Exception) {
+            error = e.message ?: "Не удалось загрузить список"
+        } finally {
+            loading = false
+        }
+    }
+
+    val countryNames = servers.map { it.country }.filter { it.isNotBlank() }.distinct().sorted()
+    val visibleServers = servers.filter { selectedCountry == "Все страны" || it.country == selectedCountry }.take(100)
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(15.dp)) {
+        Text("Серверы Персик VPN", color = white, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Spacer(Modifier.height(9.dp))
+        DarkCard {
+            Text("🍑  Собственный VPN", color = gold, fontWeight = FontWeight.Black, fontSize = 16.sp)
+            Text("WireGuard • Германия • Aéza", color = Color(0xFFD4E8D0), fontSize = 12.sp)
+            Text("Твой основной сервер Персик VPN", color = white, fontSize = 11.sp)
+            Spacer(Modifier.height(9.dp))
+            OrangeButton("Импортировать ключ WireGuard (.conf)", onImport)
+        }
+        Spacer(Modifier.height(13.dp))
+        Text("БЕСПЛАТНЫЕ СЕРВЕРЫ VPN GATE", color = gold, fontSize = 15.sp, fontWeight = FontWeight.Black)
+        Text("Добровольческие узлы. Доступность и скорость не гарантируются.", color = Color(0xFFD4E8D0), fontSize = 11.sp)
         Spacer(Modifier.height(8.dp))
-        countries.forEach { (flag, name) ->
-            val active = country == name
-            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(13.dp))
-                .background(if (active) Color(0xFF24451B) else card)
-                .border(if (active) 2.dp else 1.dp, if (active) gold else Color(0x4466AA55), RoundedCornerShape(13.dp))
-                .clickable { if (name == "Германия") onSelect(name) }
-                .padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(flag, fontSize = 22.sp)
-                Spacer(Modifier.width(12.dp))
-                Text(name, color = white, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text(if (name == "Германия") "WireGuard .conf" else "Скоро", color = if (name == "Германия") lime else Color.LightGray, fontSize = 10.sp)
-                Text(if (active) "●" else "○", color = gold, fontSize = 18.sp)
+
+        if (loading) {
+            DarkCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(color = lime, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Загружаем актуальные серверы…", color = white, fontSize = 13.sp)
+                }
+            }
+        } else if (error.isNotBlank()) {
+            DarkCard {
+                Text("Не удалось получить список VPN Gate", color = gold, fontWeight = FontWeight.Bold)
+                Text(error, color = white, fontSize = 11.sp)
+                Spacer(Modifier.height(8.dp))
+                OrangeButton("Повторить загрузку", onClick = { refreshToken++ })
+            }
+        } else {
+            Text("Найдено серверов: ${servers.size}", color = lime, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(7.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                (listOf("Все страны") + countryNames).forEach { name ->
+                    Surface(
+                        color = if (selectedCountry == name) Color(0xFF315D25) else card,
+                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier.padding(end = 6.dp).clickable { selectedCountry = name }
+                    ) {
+                        Text(name, color = if (selectedCountry == name) gold else white,
+                            fontSize = 11.sp, modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp))
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            visibleServers.forEach { server ->
+                val isSelected = selectedServer?.ip == server.ip
+                Column(
+                    Modifier.fillMaxWidth().padding(vertical = 3.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (isSelected) Color(0xFF24451B) else card)
+                        .border(if (isSelected) 2.dp else 1.dp, if (isSelected) gold else Color(0x4466AA55), RoundedCornerShape(14.dp))
+                        .clickable { selectedServer = if (isSelected) null else server }
+                        .padding(11.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(countryFlag(server.countryCode), fontSize = 22.sp)
+                        Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(server.country, color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(server.ip + " • " + server.hostName, color = Color(0xFFBBD2B7), fontSize = 10.sp)
+                        }
+                        Text(if (isSelected) "ВЫБРАН" else "ВЫБРАТЬ", color = if (isSelected) gold else lime, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        "Пинг: ${if (server.pingMs >= 0) "${server.pingMs} мс" else "—"}   •   Скорость: ${String.format(Locale.US, "%.1f", server.speedMbps)} Мбит/с   •   Сессии: ${server.sessions}",
+                        color = white, fontSize = 10.sp
+                    )
+                    if (isSelected) {
+                        Spacer(Modifier.height(7.dp))
+                        Text("Оператор: ${server.operator.ifBlank { "не указан" }}", color = Color(0xFFD4E8D0), fontSize = 10.sp)
+                        Text("Политика логирования: ${server.logPolicy.ifBlank { "не указана" }}", color = Color(0xFFFFC078), fontSize = 10.sp)
+                        Text("Профиль OpenVPN получен. Встроенное подключение ещё не подключено.", color = gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            if (visibleServers.isEmpty()) {
+                DarkCard { Text("В этой стране сейчас нет серверов в списке. Выбери другую страну.", color = white, fontSize = 12.sp) }
             }
         }
-        Spacer(Modifier.height(12.dp))
-        OrangeButton("⚡  Импортировать .conf", onImport)
-        Text("Другие страны появятся после настройки серверов. Выбор страны сам по себе не переключает VPN.", color = Color(0xFFD4E8D0), fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(12.dp))
+        Spacer(Modifier.height(10.dp))
+        DarkCard {
+            Text("Важно о бесплатных узлах", color = gold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("VPN Gate — сеть добровольцев. Оператор выбранного узла может видеть метаданные соединения, а незашифрованный трафик — его содержимое. Не используй такие серверы для банковских операций и чувствительных данных.", color = white, fontSize = 11.sp, lineHeight = 16.sp)
+        }
     }
+}
+
+private fun countryFlag(code: String): String {
+    val normalized = code.trim().uppercase(Locale.ROOT)
+    if (normalized.length != 2 || normalized.any { it !in 'A'..'Z' }) return "🌐"
+    return String(Character.toChars(0x1F1E6 + normalized[0] - 'A')) +
+        String(Character.toChars(0x1F1E6 + normalized[1] - 'A'))
 }
 
 @Composable
