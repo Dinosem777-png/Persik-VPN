@@ -69,3 +69,8 @@ The GitHub Actions run verifies the pinned submodule and builds the existing And
 CI now installs Android NDK r27.2 and CMake 3.22.1, then compiles a tiny JNI/C++20 syntax probe for `arm64-v8a` at Android API 26. This validates the Android compiler, sysroot and JNI headers before attempting the OpenVPN core build.
 
 This is deliberately a **toolchain preflight only**: it does not compile OpenVPN 3 or package an OpenVPN shared library. The next native stage must add and build the pinned core plus its required dependencies, then implement the real `OpenVPNClient`/ `TunBuilderBase` JNI bridge.
+
+
+## SWIG binding generation check added
+
+CI now installs SWIG and runs the pinned upstream `client/ovpncli.i` interface through SWIG's Java/C++ generator. The generated wrapper and Java proxy files are checked in the build workspace. This validates generation against the exact pinned headers; it does not yet compile/link the generated wrapper or provide a runtime connection. The generated sources are kept out of the app source tree until the JNI/tunnel adapter and native dependency build are implemented together.
