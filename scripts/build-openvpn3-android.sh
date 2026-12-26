@@ -7,10 +7,12 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 cmake -S "$ROOT/app/src/main/cpp" -B "$ROOT/build/openvpn3-android" \
   -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
+  -DVCPKG_CHAINLOAD_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
   -DVCPKG_TARGET_TRIPLET=arm64-android \
   -DANDROID_ABI=arm64-v8a \
   -DANDROID_PLATFORM=android-26 \
   -DANDROID_NDK="$ANDROID_NDK_HOME" \
+  -DANDROID_TOOLCHAIN=clang \
   -DCMAKE_BUILD_TYPE=Release
 
 cmake --build "$ROOT/build/openvpn3-android" --target persik_openvpn3 --parallel 2
