@@ -421,7 +421,7 @@ private fun StatCard(icon: String, title: String, value: String, modifier: Modif
     }
 }
 @Composable
-private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: () -> Unit) {
+private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: () -> Unit, onOpenVpnProfile: (VpnGateServer) -> Unit) {
     var servers by remember { mutableStateOf<List<VpnGateServer>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf("") }
