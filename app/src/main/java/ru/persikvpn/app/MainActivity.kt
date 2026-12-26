@@ -4,8 +4,11 @@ import android.app.Activity
 import android.net.VpnService
 import android.net.Uri
 import android.net.TrafficStats
-import android.content.ClipData
 import android.content.Intent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import android.os.Bundle
 import android.view.View
 import android.graphics.Color as AndroidColor
@@ -53,7 +56,6 @@ import com.wireguard.android.backend.Tunnel
 import com.wireguard.config.Config
 import java.io.ByteArrayInputStream
 import java.io.File
-import androidx.core.content.FileProvider
 import java.util.concurrent.Executors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +74,16 @@ class MainActivity : ComponentActivity() {
     private lateinit var backend: GoBackend
     private var config: Config? = null
     private var status by mutableStateOf("ОТКЛЮЧЕНО")
+    private var pendingOpenVpnProfile: String? = null
+    private var usingOpenVpn = false
+
+    private val openVpnStatusReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val value = intent?.getStringExtra(OpenVpn3Service.EXTRA_STATUS) ?: return
+            status = value
+            usingOpenVpn = !value.startsWith("ОТКЛЮЧЕНО") && !value.startsWith("ОШИБКА")
+        }
+    }
     private var hasConfig by mutableStateOf(false)
     private var subscriptionActive by mutableStateOf(false)
     private var subscriptionExpiry by mutableLongStateOf(0L)
@@ -85,7 +97,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private val permission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) connectTunnel() else status = "НУЖНО РАЗРЕШЕНИЕ VPN"
+        if (result.resultCode == Activity.RESULT_OK) {
+            val profile = pendingOpenVpnProfile
+            pendingOpenVpnProfile = null
+            if (profile != null) startOpenVpnService(profile) else connectTunnel()
+        } else {
+            pendingOpenVpnProfile = null
+            status = "НУЖНО РАЗРЕШЕНИЕ VPN"
+        }
     }
 
     private val pairingLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -141,13 +160,23 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 PersikApp(status, hasConfig, subscriptionActive, subscriptionExpiry, accountMessage,
-                    onConnect = { if (status == "ПОДКЛЮЧЕНО") disconnectTunnel() else requestConnect() },
+                    onConnect = { if (status == "ПОДКЛЮЧЕНО") { if (usingOpenVpn) disconnectOpenVpn() else disconnectTunnel() } else requestConnect() },
                     onPair = { pairingLauncher.launch(Intent(this, PairingActivity::class.java)) },
                     onImport = { picker.launch(arrayOf("*/*")) },
-                    onOpenVpnProfile = { exportVpnGateProfile(it) })
+                    onOpenVpnProfile = { connectVpnGateProfile(it) })
             }
         }
         loadAccount()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        ContextCompat.registerReceiver(this, openVpnStatusReceiver, IntentFilter(OpenVpn3Service.ACTION_STATUS), ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
+    override fun onStop() {
+        try { unregisterReceiver(openVpnStatusReceiver) } catch (_: Exception) {}
+        super.onStop()
     }
 
     override fun onResume() {
@@ -193,22 +222,27 @@ class MainActivity : ComponentActivity() {
     }
 
 
-    private fun exportVpnGateProfile(server: VpnGateServer) {
-        try {
-            val file = File(cacheDir, "vpngate-" + server.countryCode + "-" + server.ip.replace('.', '-') + ".ovpn")
-            file.writeText(server.openVpnConfig, Charsets.UTF_8)
-            val uri = FileProvider.getUriForFile(this, packageName + ".fileprovider", file)
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "application/x-openvpn-profile"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                clipData = ClipData.newUri(contentResolver, "OpenVPN profile", uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            startActivity(Intent.createChooser(intent, "Открыть профиль VPN Gate"))
-            status = "ПРОФИЛЬ VPN GATE ПЕРЕДАН В OPENVPN"
-        } catch (e: Exception) {
-            status = "НЕ УДАЛОСЬ ПЕРЕДАТЬ ПРОФИЛЬ: " + (e.message ?: "ошибка")
+    private fun connectVpnGateProfile(server: VpnGateServer) {
+        pendingOpenVpnProfile = server.openVpnConfig
+        status = "ОЖИДАЕМ РАЗРЕШЕНИЕ VPN…"
+        val consent = VpnService.prepare(this)
+        if (consent != null) permission.launch(consent)
+        else {
+            val profile = pendingOpenVpnProfile
+            pendingOpenVpnProfile = null
+            if (profile != null) startOpenVpnService(profile)
         }
+    }
+
+    private fun startOpenVpnService(profile: String) {
+        usingOpenVpn = true
+        status = "ПОДКЛЮЧАЕМСЯ…"
+        OpenVpn3Service.start(this, profile)
+    }
+
+    private fun disconnectOpenVpn() {
+        status = "ОТКЛЮЧАЕМСЯ…"
+        OpenVpn3Service.stop(this)
     }
 
     private fun requestConnect() {
