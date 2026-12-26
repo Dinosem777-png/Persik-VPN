@@ -163,7 +163,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 PersikApp(status, hasConfig, subscriptionActive, subscriptionExpiry, accountMessage,
-                    onConnect = { if (status == "ПОДКЛЮЧЕНО") { if (usingOpenVpn) disconnectOpenVpn() else disconnectTunnel() } else requestConnect() },
+                    onConnect = {
+                        val activeAttempt = status.contains("ПОДКЛЮЧ") || status.contains("СОЕДИН") || status.contains("ОЖИДАЕМ") || status.contains("ПОИСК СЕРВЕРА")
+                        if (status == "ПОДКЛЮЧЕНО" || activeAttempt) {
+                            if (usingOpenVpn) disconnectOpenVpn() else disconnectTunnel()
+                        } else requestConnect()
+                    },
                     onPair = { pairingLauncher.launch(Intent(this, PairingActivity::class.java)) },
                     onImport = { picker.launch(arrayOf("*/*")) },
                     onOpenVpnProfile = { connectVpnGateProfile(it) })
@@ -411,7 +416,7 @@ private fun HomePage(status: String, hasConfig: Boolean, onConnect: () -> Unit) 
                 shadowElevation = if (buttonPressed) 2.dp else 12.dp,
                 modifier = Modifier.fillMaxWidth()
                     .graphicsLayer { val scale = if (buttonPressed) 0.97f else 1f; scaleX = scale; scaleY = scale }
-                    .clickable(interactionSource = buttonInteraction, indication = null, enabled = !connecting) { onConnect() }
+                    .clickable(interactionSource = buttonInteraction, indication = null) { onConnect() }
             ) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 15.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     if (connecting) {
@@ -419,7 +424,7 @@ private fun HomePage(status: String, hasConfig: Boolean, onConnect: () -> Unit) 
                         Spacer(Modifier.width(10.dp))
                     }
                     Text(
-                        when { connected -> "ОТКЛЮЧИТЬ VPN"; connecting -> "ПОДКЛЮЧАЕМСЯ…"; else -> "ПОДКЛЮЧИТЬ VPN" },
+                        when { connected -> "ОТКЛЮЧИТЬ VPN"; connecting -> "ОТМЕНИТЬ ПОДКЛЮЧЕНИЕ"; else -> "ПОДКЛЮЧИТЬ VPN" },
                         color = Color.White, fontWeight = FontWeight.Black, fontSize = 17.sp,
                         textAlign = TextAlign.Center
                     )
@@ -431,7 +436,7 @@ private fun HomePage(status: String, hasConfig: Boolean, onConnect: () -> Unit) 
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            if (connected) "Защищённое соединение активно" else if (connecting) "Подключение…" else "VPN не подключён",
+                            if (connected) "Защищённое соединение активно" else if (connecting) status else if (status.startsWith("ОШИБКА") || status.startsWith("ТАЙМ-АУТ")) status else "VPN не подключён",
                             color = white, fontSize = 14.sp, fontWeight = FontWeight.Bold
                         )
                         Text(
@@ -556,7 +561,10 @@ private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: (
                         Text("НАЙДЕНО СЕРВЕРОВ", color = Color(0xFFD4E8D0), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Text("${servers.size}", color = lime, fontSize = 28.sp, fontWeight = FontWeight.Black)
                     }
-                    OrangeButton("↻  ОБНОВИТЬ", onClick = { refreshToken++ })
+                    Surface(color = orange, shape = RoundedCornerShape(18.dp), modifier = Modifier.clickable { refreshToken++ }) {
+                        Text("↻  ОБНОВИТЬ", color = Color.White, fontWeight = FontWeight.Black, fontSize = 11.sp,
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp))
+                    }
                 }
                 Spacer(Modifier.height(5.dp))
                 Text("Автообновление каждые 10 минут • Рейтинг расчётный, не замер скорости.",
