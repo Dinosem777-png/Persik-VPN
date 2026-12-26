@@ -16,6 +16,9 @@
             </intent-filter>
         </service>
         <activity
+            android:name=".PairingActivity"
+            android:exported="false" />
+        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
