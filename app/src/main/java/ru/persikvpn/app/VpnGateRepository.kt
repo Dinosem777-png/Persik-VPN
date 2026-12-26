@@ -62,6 +62,17 @@ object VpnGateRepository {
     @Volatile private var memoryCache: List<VpnGateServer> = emptyList()
     @Volatile private var lastCsv: String = ""
 
+    fun loadCachedServers(cacheFile: File? = null): List<VpnGateServer> {
+        if (memoryCache.isNotEmpty()) return memoryCache
+        if (cacheFile?.exists() == true) {
+            try {
+                val cached = parseCsv(cacheFile.readText(Charsets.UTF_8))
+                if (cached.isNotEmpty()) memoryCache = cached
+            } catch (_: Exception) { }
+        }
+        return memoryCache
+    }
+
     fun loadServers(cacheFile: File? = null): List<VpnGateServer> {
         if (memoryCache.isNotEmpty()) return memoryCache
         if (cacheFile?.exists() == true) {
