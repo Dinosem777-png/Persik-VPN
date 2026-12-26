@@ -36,3 +36,29 @@ Use the official OpenVPN 3 upstream source under its applicable MPL-2.0 option w
 
 ## Current status
 The app currently only downloads/parses VPN Gate profiles. Its active connection path is WireGuard-only. Profile export to an external OpenVPN app is an interim path and is not an in-app OpenVPN engine.
+
+## Build investigation (pinned revision)
+
+The upstream CMake project is not directly suitable as an Android app subdirectory:
+- The root project adds desktop CLI, server, unit-test and OS-agent targets.
+- The upstream dependency helper selects desktop dependency paths and uses pkg-config.
+- The core requires C++20 and the upstream client API is a class library; the Android-facing tunnel must be supplied by this app.
+- The documented API flow is to evaluate a profile, configure a client, then run `OpenVPNClient::connect()` on a worker thread. `connect()` blocks until the session ends.
+- `TunBuilderBase` is the intended OS tunnel abstraction. Its callbacks must map to Android's `VpnService.Builder`; Android additionally requires the app to protect the OpenVPN transport socket.
+
+Therefore the next implementation must use an app-owned Android CMake target that compiles only the required core sources and pinned dependencies for each ABI. It must not call `add_subdirectory(openvpn3)` on the upstream root CMake file or attempt to link a desktop CLI binary into the APK.
+
+## Android runtime requirements
+
+- The VPN service must be declared with `android.permission.BIND_VPN_SERVICE` and the `android.net.VpnService` intent filter.
+- Request user consent through `VpnService.prepare()`.
+- Build the TUN interface from the OpenVPN core's address, route, DNS and MTU callbacks.
+- Call `VpnService.protect(socketFd)` for the core's underlying network socket.
+- Keep the OpenVPN connection worker and JNI callbacks off the Compose/UI thread.
+- Stop and release native resources on explicit disconnect, service revoke, and process shutdown.
+
+These requirements follow the official OpenVPN 3 developer guide and Android VPN service documentation. They are implementation requirements, not evidence that the app currently supports in-app OpenVPN.
+
+## Current verified build state
+
+The GitHub Actions run verifies the pinned submodule and builds the existing Android app successfully. It does **not** yet compile OpenVPN 3 C++, package a native library, or provide an OpenVPN connection service. The APK must not be described as containing a working in-app OpenVPN engine until native ABI build and device connection tests pass.
