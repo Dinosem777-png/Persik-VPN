@@ -4,6 +4,8 @@ import android.app.Activity
 import android.net.VpnService
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
+import android.graphics.Color as AndroidColor
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -96,6 +98,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.statusBarColor = AndroidColor.TRANSPARENT
+        window.navigationBarColor = AndroidColor.TRANSPARENT
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
         backend = GoBackend(this)
         // Store imported VPN profile in app-private storage; never bundle secrets in GitHub/APK.
         try {
@@ -157,7 +163,7 @@ private fun PersikApp(status: String, hasConfig: Boolean, onConnect: () -> Unit,
     Box(Modifier.fillMaxSize()) {
         Image(painter = painterResource(R.drawable.grass_background), contentDescription = "Зелёная трава", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Color(0x33031B0A)))
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Column(Modifier.fillMaxSize().padding(top = 28.dp, bottom = 8.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("🐾", fontSize = 25.sp)
@@ -216,7 +222,7 @@ private fun HomePage(status: String, hasConfig: Boolean, onConnect: () -> Unit) 
             painter = painterResource(R.drawable.persik_mascot),
             contentDescription = "Персик — маскот приложения",
             contentScale = ContentScale.Fit,
-            modifier = Modifier.size(250.dp)
+            modifier = Modifier.size(190.dp)
         )
         if (connecting) {
             Spacer(Modifier.height(4.dp))
@@ -329,19 +335,26 @@ private fun PremiumPage() {
 
 @Composable
 private fun ProfilePage(hasConfig: Boolean, onPair: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(17.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(painter = painterResource(R.drawable.persik_mascot), contentDescription = "Персик", contentScale = ContentScale.Fit, modifier = Modifier.size(112.dp))
-        Text("Персик VPN", color = white, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(8.dp))
-        DarkCard {
-            ProfileRow("👑", "Подписка", "Не активна")
-            ProfileRow("🪙", "Баланс", "0 ₽")
-            ProfileRow("▣", "Устройства", "Управление появится позже")
-            ProfileRow("♧", "Уведомления", "Скоро")
-            ProfileRow("🎧", "Поддержка", "Скоро")
-            ProfileRow("ⓘ", "О приложении", "Версия 0.2")
+    Column(Modifier.fillMaxSize().padding(horizontal = 15.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Профиль Персика", color = white, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                Text("Управление аккаунтом", color = Color(0xFFD4E8D0), fontSize = 12.sp)
+            }
+            Text("🍑", fontSize = 36.sp)
         }
         Spacer(Modifier.height(12.dp))
-        OrangeButton(if (hasConfig) "Перепривязать Telegram" else "Привязать Telegram", onPair)
+        OrangeButton(if (hasConfig) "🍑  Перепривязать Telegram" else "🍑  Привязать Telegram", onPair)
+        Spacer(Modifier.height(12.dp))
+        DarkCard {
+            ProfileRow("👑", "Подписка", "Загружаем данные аккаунта…")
+            ProfileRow("🪙", "Баланс", "Управление через Telegram")
+            ProfileRow("▣", "Устройства", "Это устройство")
+            ProfileRow("♧", "Уведомления", "Скоро")
+            ProfileRow("🎧", "Поддержка", "@persikkvpn")
+            ProfileRow("ⓘ", "О приложении", "Версия 0.2")
+        }
     }
 }
 
