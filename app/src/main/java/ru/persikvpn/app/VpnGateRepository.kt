@@ -3,6 +3,7 @@ package ru.persikvpn.app
 import android.util.Base64
 import java.net.HttpURLConnection
 import java.net.URL
+import java.io.File
 
 /**
  * Read-only client for the official VPN Gate public server CSV API.
@@ -26,10 +27,75 @@ data class VpnGateServer(
 ) {
     val speedMbps: Double
         get() = speedBytesPerSecond * 8.0 / 1_000_000.0
+
+    /** Estimated quality score, not a live speed test. */
+    val qualityScore: Int
+        get() {
+            val ping = when {
+                pingMs <= 0 -> 0
+                pingMs <= 80 -> 35
+                pingMs <= 150 -> 28
+                pingMs <= 250 -> 20
+                pingMs <= 500 -> 10
+                else -> 3
+            }
+            val speed = when {
+                speedMbps >= 100 -> 30
+                speedMbps >= 50 -> 25
+                speedMbps >= 20 -> 20
+                speedMbps >= 5 -> 12
+                speedMbps > 0 -> 5
+                else -> 0
+            }
+            val uptime = (uptimeSeconds / 86400L).coerceIn(0L, 30L).toInt()
+            val load = when {
+                sessions <= 30 -> 10
+                sessions <= 60 -> 4
+                else -> 1
+            }
+            return ping + speed + uptime + load + (score.coerceAtLeast(0L) / 100_000L).coerceIn(0L, 10L).toInt()
+        }
 }
 
 object VpnGateRepository {
     private const val API_URL = "https://www.vpngate.net/api/iphone/"
+    @Volatile private var memoryCache: List<VpnGateServer> = emptyList()
+    @Volatile private var lastCsv: String = ""
+
+    fun loadServers(cacheFile: File? = null): List<VpnGateServer> {
+        if (memoryCache.isNotEmpty()) return memoryCache
+        if (cacheFile?.exists() == true) {
+            try {
+                val cached = parseCsv(cacheFile.readText(Charsets.UTF_8))
+                if (cached.isNotEmpty()) memoryCache = cached
+            } catch (_: Exception) { }
+        }
+        return try {
+            val fresh = fetchServers()
+            if (fresh.isNotEmpty()) {
+                memoryCache = fresh
+                if (cacheFile != null) {
+                    try { cacheFile.writeText(lastCsv, Charsets.UTF_8) } catch (_: Exception) { }
+                }
+            }
+            fresh.ifEmpty { memoryCache }
+        } catch (e: Exception) {
+            if (memoryCache.isNotEmpty()) memoryCache else throw e
+        }
+    }
+
+    fun refreshServers(cacheFile: File? = null): List<VpnGateServer> {
+        val fresh = fetchServers()
+        if (fresh.isNotEmpty()) {
+            memoryCache = fresh
+            if (cacheFile != null) {
+                try { cacheFile.writeText(lastCsv, Charsets.UTF_8) } catch (_: Exception) { }
+            }
+        }
+        return fresh
+    }
+
+    private fun fetchServers(): List<VpnGateServer> {
 
     /**
      * Fetches the current public relay list. Call from Dispatchers.IO.
@@ -38,8 +104,8 @@ object VpnGateRepository {
     fun loadServers(): List<VpnGateServer> {
         val connection = (URL(API_URL).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
-            connectTimeout = 12_000
-            readTimeout = 20_000
+            connectTimeout = 5_000
+            readTimeout = 8_000
             setRequestProperty("User-Agent", "PersikVPN-Android")
             setRequestProperty("Accept", "text/csv")
         }
@@ -52,6 +118,11 @@ object VpnGateRepository {
             connection.disconnect()
         }
 
+        lastCsv = csv
+        return parseCsv(csv)
+    }
+
+    private fun parseCsv(csv: String): List<VpnGateServer> {
         val lines = csv.lineSequence().filter { it.isNotBlank() }.toList()
         if (lines.size < 3 || !lines[0].startsWith("*vpn_servers")) {
             throw IllegalStateException("Неожиданный формат списка VPN Gate")
@@ -92,7 +163,11 @@ object VpnGateRepository {
                 null
             }
         }.distinctBy { it.ip + ":" + it.hostName }
-            .sortedWith(compareByDescending<VpnGateServer> { it.score })
+            .sortedWith(
+                compareByDescending<VpnGateServer> { it.qualityScore }
+                    .thenBy { if (it.pingMs > 0) it.pingMs else Long.MAX_VALUE }
+                    .thenByDescending { it.speedBytesPerSecond }
+            )
     }
 
     /** Minimal RFC-4180-style CSV row parser, including quoted commas and quotes. */
