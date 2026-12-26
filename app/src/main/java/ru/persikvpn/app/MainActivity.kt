@@ -564,9 +564,9 @@ private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: (
                         Spacer(Modifier.height(7.dp))
                         Text("Оператор: ${server.operator.ifBlank { "не указан" }}", color = Color(0xFFD4E8D0), fontSize = 10.sp)
                         Text("Политика логирования: ${server.logPolicy.ifBlank { "не указана" }}", color = Color(0xFFFFC078), fontSize = 10.sp)
-                        Text("Профиль готов. Для подключения нужен установленный OpenVPN-клиент.", color = gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Подключение выполняется прямо в приложении Персик VPN.", color = gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(8.dp))
-                        OrangeButton("ОТКРЫТЬ В OPENVPN", onClick = { onOpenVpnProfile(server) })
+                        OrangeButton("ПОДКЛЮЧИТЬ В ПЕРСИК VPN", onClick = { onOpenVpnProfile(server) })
                     }
                 }
             }
