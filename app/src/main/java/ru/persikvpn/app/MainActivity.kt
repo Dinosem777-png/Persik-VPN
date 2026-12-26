@@ -293,3 +293,5 @@ private fun OrangeButton(label: String, onClick: () -> Unit) {
             textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 14.dp))
     }
 }
+
+// Approved grass_background.webp and persik_mascot.webp assets are used by the home screen.
