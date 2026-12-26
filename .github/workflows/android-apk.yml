@@ -32,3 +32,5 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+# Build includes the live VPN Gate relay catalogue UI.
