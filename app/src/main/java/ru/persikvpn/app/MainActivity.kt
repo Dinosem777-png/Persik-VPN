@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -219,6 +220,7 @@ private enum class Tab(val title: String, val icon: String) {
 
 @Composable
 private fun PersikApp(status: String, hasConfig: Boolean, subscriptionActive: Boolean, subscriptionExpiry: Long, accountMessage: String, onConnect: () -> Unit, onPair: () -> Unit, onImport: () -> Unit) {
+    val context = LocalContext.current
     var tab by remember { mutableStateOf(Tab.HOME) }
     var country by remember { mutableStateOf("Германия") }
     Box(Modifier.fillMaxSize()) {
@@ -244,7 +246,7 @@ private fun PersikApp(status: String, hasConfig: Boolean, subscriptionActive: Bo
                 when (tab) {
                     Tab.HOME -> HomePage(status, hasConfig, onConnect)
                     Tab.SERVERS -> ServersPage(country, onSelect = { country = it; tab = Tab.HOME }, onImport = onImport)
-                    Tab.PREMIUM -> PremiumPage(subscriptionActive, subscriptionExpiry, accountMessage, onOpenBot = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/Persikkvpn_bot"))) })
+                    Tab.PREMIUM -> PremiumPage(subscriptionActive, subscriptionExpiry, accountMessage, onOpenBot = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/Persikkvpn_bot"))) })
                     Tab.PROFILE -> ProfilePage(hasConfig, subscriptionActive, subscriptionExpiry, accountMessage, onPair)
                 }
             }
@@ -315,7 +317,7 @@ private fun HomePage(status: String, hasConfig: Boolean, onConnect: () -> Unit) 
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val mascotSize = (maxHeight * 0.29f).coerceIn(112.dp, 178.dp)
+        val mascotSize = (maxHeight * 0.37f).coerceIn(150.dp, 228.dp)
         Column(
             Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
