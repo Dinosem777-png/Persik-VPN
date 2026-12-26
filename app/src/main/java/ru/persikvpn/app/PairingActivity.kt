@@ -12,6 +12,7 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.content.Intent
 import android.widget.ScrollView
+import android.widget.FrameLayout
 import android.graphics.Typeface
 import android.widget.ImageView
 import android.animation.ObjectAnimator
@@ -57,7 +58,7 @@ class PairingActivity : Activity() {
         )
 
         val scroll = ScrollView(this).apply {
-            fillViewport = true
+            setFillViewport(true)
             setBackgroundResource(R.drawable.grass_background)
         }
         val page = LinearLayout(this).apply {
@@ -65,7 +66,7 @@ class PairingActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(dp(18), dp(48), dp(18), dp(30))
         }
-        scroll.addView(page, ScrollView.LayoutParams(-1, -1))
+        scroll.addView(page, FrameLayout.LayoutParams(-1, -1))
 
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
