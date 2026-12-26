@@ -142,6 +142,11 @@ class MainActivity : ComponentActivity() {
         loadAccount()
     }
 
+    override fun onResume() {
+        super.onResume()
+        loadAccount()
+    }
+
     private fun loadAccount() {
         worker.execute {
             try {
