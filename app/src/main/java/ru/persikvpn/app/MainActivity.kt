@@ -202,36 +202,36 @@ private fun PersikMascot(modifier: Modifier = Modifier) {
         val fur = Color(0xFFE98A32)
         val cream = Color(0xFFFFD49A)
         val stripe = Color(0xFFB95C20)
-        val leftEar = Path().apply { moveTo(p(42f,92f)); lineTo(p(48f,15f)); lineTo(p(103f,60f)); close() }
-        val rightEar = Path().apply { moveTo(p(157f,60f)); lineTo(p(212f,15f)); lineTo(p(218f,92f)); close() }
+        val leftEar = Path().apply { moveTo(42f*sx,92f*sy); lineTo(48f*sx,15f*sy); lineTo(103f*sx,60f*sy); close() }
+        val rightEar = Path().apply { moveTo(157f*sx,60f*sy); lineTo(212f*sx,15f*sy); lineTo(218f*sx,92f*sy); close() }
         drawPath(leftEar, fur); drawPath(rightEar, fur)
-        val innerL = Path().apply { moveTo(p(55f,73f)); lineTo(p(59f,31f)); lineTo(p(91f,62f)); close() }
-        val innerR = Path().apply { moveTo(p(169f,62f)); lineTo(p(201f,31f)); lineTo(p(205f,73f)); close() }
+        val innerL = Path().apply { moveTo(55f*sx,73f*sy); lineTo(59f*sx,31f*sy); lineTo(91f*sx,62f*sy); close() }
+        val innerR = Path().apply { moveTo(169f*sx,62f*sy); lineTo(201f*sx,31f*sy); lineTo(205f*sx,73f*sy); close() }
         drawPath(innerL, Color(0xFFF3A1A0)); drawPath(innerR, Color(0xFFF3A1A0))
         oval(35f,48f,225f,224f,fur)
         oval(48f,105f,212f,213f,cream)
-        for (i in 0..2) drawLine(stripe,p(116f+i*14,58f),p(121f+i*14,91f),strokeWidth=4f*sx)
+        for (i in 0..2) drawLine(color=stripe,start=p(116f+i*14,58f),end=p(121f+i*14,91f),strokeWidth=4f*sx)
         oval(53f,139f,112f,188f,Color(0xFFFFE2BC)); oval(148f,139f,207f,188f,Color(0xFFFFE2BC))
         oval(70f,105f,112f,151f,Color(0xFF20231B)); oval(148f,105f,190f,151f,Color(0xFF20231B))
         oval(75f,109f,108f,145f,Color(0xFF72B93D)); oval(153f,109f,186f,145f,Color(0xFF72B93D))
         oval(84f,111f,101f,143f,Color(0xFF101810)); oval(162f,111f,179f,143f,Color(0xFF101810))
         oval(86f,113f,94f,121f,Color.White); oval(164f,113f,172f,121f,Color.White)
-        val nose = Path().apply { moveTo(p(119f,158f)); lineTo(p(141f,158f)); lineTo(p(130f,171f)); close() }
+        val nose = Path().apply { moveTo(119f*sx,158f*sy); lineTo(141f*sx,158f*sy); lineTo(130f*sx,171f*sy); close() }
         drawPath(nose,Color(0xFFE87978))
-        drawLine(Color(0xFF75412B),p(130f,170f),p(130f,181f),2f*sx)
-        drawLine(Color(0xFF75412B),p(130f,181f),p(115f,187f),2f*sx)
-        drawLine(Color(0xFF75412B),p(130f,181f),p(145f,187f),2f*sx)
+        drawLine(color=Color(0xFF75412B),start=p(130f,170f),end=p(130f,181f),strokeWidth=2f*sx)
+        drawLine(color=Color(0xFF75412B),start=p(130f,181f),end=p(115f,187f),strokeWidth=2f*sx)
+        drawLine(color=Color(0xFF75412B),start=p(130f,181f),end=p(145f,187f),strokeWidth=2f*sx)
         for (i in 0..2) {
             val y = 158f + i*12f
-            drawLine(Color(0xFFFFF2DF),p(55f,y),p(13f,y-7f),1.5f*sx)
-            drawLine(Color(0xFFFFF2DF),p(205f,y),p(247f,y-7f),1.5f*sx)
+            drawLine(color=Color(0xFFFFF2DF),start=p(55f,y),end=p(13f,y-7f),strokeWidth=1.5f*sx)
+            drawLine(color=Color(0xFFFFF2DF),start=p(205f,y),end=p(247f,y-7f),strokeWidth=1.5f*sx)
         }
         // Two front paws rest over the lower edge of the round frame.
         oval(38f,202f,112f,254f,Color(0xFFFFC77E))
         oval(148f,202f,222f,254f,Color(0xFFFFC77E))
         for (i in 0..2) {
-            drawLine(Color(0xFFD98B42),p(60f+i*14,226f),p(62f+i*14,238f),1.5f*sx)
-            drawLine(Color(0xFFD98B42),p(160f+i*17,226f),p(162f+i*17,238f),1.5f*sx)
+            drawLine(color=Color(0xFFD98B42),start=p(60f+i*14,226f),end=p(62f+i*14,238f),strokeWidth=1.5f*sx)
+            drawLine(color=Color(0xFFD98B42),start=p(160f+i*17,226f),end=p(162f+i*17,238f),strokeWidth=1.5f*sx)
         }
     }
 }
