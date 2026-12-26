@@ -48,6 +48,7 @@ class OpenVpn3Service : VpnService() {
     @Volatile private var remoteHost: String = ""
     @Volatile private var tunFd: Int = -1
     @Volatile private var lastConnectionError: String = ""
+    @Volatile private var lastDiagnostic: String = ""
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
@@ -74,6 +75,7 @@ class OpenVpn3Service : VpnService() {
     private fun runClient(profile: String) {
         try {
             lastConnectionError = ""
+            lastDiagnostic = ""
             System.loadLibrary("persik_openvpn3")
             val connectedFlag = AtomicBoolean(false)
             val vpnClient = object : ClientAPI_OpenVPNClient() {
@@ -195,7 +197,8 @@ class OpenVpn3Service : VpnService() {
                         }
                         "CONNECTION_TIMEOUT" -> publish("ТАЙМ-АУТ: сервер не ответил")
                         else -> if (event.error) {
-                            lastConnectionError = "ОШИБКА VPN: " + (event.info.ifBlank { event.name })
+                            lastDiagnostic = (event.info.ifBlank { event.name }).take(220)
+                            lastConnectionError = "ОШИБКА VPN: " + lastDiagnostic
                             publish(lastConnectionError)
                             if (event.fatal) client?.stop()
                         }
@@ -205,6 +208,11 @@ class OpenVpn3Service : VpnService() {
                 override fun log(info: ClientAPI_LogInfo) {
                     val line = info.text
                     android.util.Log.i("PersikOpenVPN", line)
+                    if (line.contains("error", true) || line.contains("failed", true) ||
+                        line.contains("TLS", true) || line.contains("transport", true) ||
+                        line.contains("AUTH", true) || line.contains("TCP", true)) {
+                        lastDiagnostic = line.trim().takeLast(260)
+                    }
                     when {
                         line.contains("Contacting", ignoreCase = true) -> publish("ПОИСК СЕРВЕРА…")
                         line.contains("Connecting to", ignoreCase = true) -> publish("СВЯЗЬ С СЕРВЕРОМ…")
@@ -238,7 +246,9 @@ class OpenVpn3Service : VpnService() {
             val mainHandler = Handler(Looper.getMainLooper())
             val timeoutTask = Runnable {
                 if (!connectedFlag.get() && client === vpnClient) {
-                    lastConnectionError = "ТАЙМ-АУТ: сервер не ответил за 35 секунд. Выбери другой сервер."
+                    val detail = lastDiagnostic.takeIf { it.isNotBlank() }?.let { " Последнее сообщение: $it" } ?: ""
+                    lastConnectionError = "ТАЙМ-АУТ: нет соединения за 35 секунд.$detail"
+                    android.util.Log.e("PersikOpenVPN", lastConnectionError)
                     publish(lastConnectionError)
                     vpnClient.stop()
                 }
