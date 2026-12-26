@@ -11,6 +11,7 @@ import android.os.ParcelFileDescriptor
 import android.content.pm.ServiceInfo
 import ru.persikvpn.openvpn3.*
 import java.util.concurrent.Executors
+import java.net.InetAddress
 
 /**
  * Native OpenVPN 3 runner. The OpenVPN client owns the detached TUN fd after
@@ -117,11 +118,16 @@ class OpenVpn3Service : VpnService() {
                     return try {
                         val b = builder ?: return false
                         val servers = dns.servers
-                        for (entry in servers.entrySet()) {
-                            val addresses = entry.value.addresses
+                        // SWIG exposes std::map as DnsOptions_ServersMap, not java.util.Map.
+                        // DNS priorities are integer keys; inspect the supported range.
+                        for (priority in 0..32) {
+                            val server = servers.get(priority) ?: continue
+                            val addresses = server.addresses
                             for (i in 0 until addresses.size()) {
                                 val address = addresses.get(i).address
-                                if (address.isNotBlank()) b.addDnsServer(address)
+                                if (address.isNotBlank()) {
+                                    b.addDnsServer(InetAddress.getByName(address))
+                                }
                             }
                         }
                         true
