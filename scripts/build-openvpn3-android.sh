@@ -19,5 +19,10 @@ mkdir -p "$ROOT/app/src/main/jniLibs/arm64-v8a"
 cp "$ROOT/build/openvpn3-android/libpersik_openvpn3.so" \
    "$ROOT/app/src/main/jniLibs/arm64-v8a/libpersik_openvpn3.so"
 
+mkdir -p "$ROOT/app/src/main/java/ru/persikvpn/openvpn3"
+cp "$ROOT/build/openvpn3-android/swig/"*.java \
+   "$ROOT/app/src/main/java/ru/persikvpn/openvpn3/"
+
 test -s "$ROOT/app/src/main/jniLibs/arm64-v8a/libpersik_openvpn3.so"
+test -s "$ROOT/app/src/main/java/ru/persikvpn/openvpn3/ClientAPI_OpenVPNClient.java"
 echo "OpenVPN 3 native core packaged for arm64-v8a."
