@@ -162,17 +162,27 @@ class OpenVpn3Service : VpnService() {
                 }
 
                 override fun socket_protect(socket: Int, remote: String, ipv6: Boolean): Boolean {
-                    return protect(socket)
+                    val protected = try { protect(socket) } catch (e: Exception) {
+                        android.util.Log.e("PersikOpenVPN", "socket protect exception remote=$remote fd=$socket", e)
+                        false
+                    }
+                    android.util.Log.i("PersikOpenVPN", "socket_protect remote=$remote ipv6=$ipv6 fd=$socket result=$protected")
+                    if (!protected) publish("ОШИБКА VPN: Android не смог защитить сетевой сокет")
+                    return protected
                 }
 
                 override fun pause_on_connection_timeout(): Boolean = true
 
                 override fun event(event: ClientAPI_Event) {
+                    android.util.Log.i("PersikOpenVPN", "event name=${event.name} error=${event.error} fatal=${event.fatal} info=${event.info}")
                     when (event.name) {
                         "CONNECTED" -> publish("ПОДКЛЮЧЕНО")
                         "DISCONNECTED" -> publish("ОТКЛЮЧЕНО")
-                        "CONNECTION_TIMEOUT" -> publish("ОЖИДАНИЕ СЕТИ")
-                        else -> if (event.error) publish("ОШИБКА VPN: " + event.info)
+                        "CONNECTION_TIMEOUT" -> publish("ТАЙМ-АУТ: сервер не ответил")
+                        else -> if (event.error) {
+                            publish("ОШИБКА VPN: " + event.info)
+                            if (event.fatal) client?.stop()
+                        }
                     }
                 }
 
@@ -185,7 +195,18 @@ class OpenVpn3Service : VpnService() {
             }
             client = vpnClient
 
-            val config = ClientAPI_Config().apply { content = profile }
+            // Volunteer relays often disappear. Bound retries so the UI cannot
+            // remain in an endless reconnect loop; the user can choose another relay.
+            val boundedProfile = profile.lineSequence()
+                .filterNot {
+                    val line = it.trim().lowercase()
+                    line.startsWith("connect-retry ") ||
+                    line.startsWith("connect-retry-max ") ||
+                    line.startsWith("connect-timeout ") ||
+                    line.startsWith("server-poll-timeout ")
+                }
+                .joinToString("\n") + "\nconnect-timeout 8\nconnect-retry 2 3\nconnect-retry-max 2\nserver-poll-timeout 12\n"
+            val config = ClientAPI_Config().apply { content = boundedProfile }
             val evaluated = vpnClient.eval_config(config)
             if (evaluated.error) throw IllegalArgumentException(evaluated.message.ifBlank { "Профиль OpenVPN не прошёл проверку" })
 
