@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -121,6 +123,7 @@ private fun PersikApp(status: String, hasConfig: Boolean, onConnect: () -> Unit,
     var tab by remember { mutableStateOf(Tab.HOME) }
     var country by remember { mutableStateOf("Германия") }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF247D17), forest, Color(0xFF031B0A))))) {
+        GrassBackground(Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("🐾", fontSize = 31.sp)
@@ -158,14 +161,92 @@ private fun PersikApp(status: String, hasConfig: Boolean, onConnect: () -> Unit,
     }
 }
 
+
+@Composable
+private fun GrassBackground(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        for (i in 0..180) {
+            val x = (i * 73f % w)
+            val base = h - (i * 29f % (h * 0.42f))
+            val len = 18f + (i * 17f % 62f)
+            val sway = ((i % 7) - 3) * 5f
+            val color = when (i % 4) {
+                0 -> Color(0xFF78D52B)
+                1 -> Color(0xFF2E9C19)
+                2 -> Color(0xFFB2E94B)
+                else -> Color(0xFF126A18)
+            }
+            drawLine(color, androidx.compose.ui.geometry.Offset(x, base),
+                androidx.compose.ui.geometry.Offset(x + sway, base - len), strokeWidth = 1.5f + (i % 3))
+        }
+        for (i in 0..34) {
+            val x = i * 97f % w
+            val y = h - (i * 43f % (h * 0.18f))
+            drawLine(Color(0xFF4CAF20), androidx.compose.ui.geometry.Offset(x, y),
+                androidx.compose.ui.geometry.Offset(x - 10f, y - 35f - (i % 4) * 8f), strokeWidth = 3f)
+        }
+    }
+}
+
+@Composable
+private fun PersikMascot(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val sx = size.width / 260f
+        val sy = size.height / 260f
+        fun p(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x * sx, y * sy)
+        fun oval(l: Float, t: Float, r: Float, b: Float, c: Color) {
+            drawOval(c, topLeft = p(l, t), size = androidx.compose.ui.geometry.Size((r-l)*sx, (b-t)*sy))
+        }
+        val fur = Color(0xFFE98A32)
+        val cream = Color(0xFFFFD49A)
+        val stripe = Color(0xFFB95C20)
+        val leftEar = Path().apply { moveTo(p(42f,92f)); lineTo(p(48f,15f)); lineTo(p(103f,60f)); close() }
+        val rightEar = Path().apply { moveTo(p(157f,60f)); lineTo(p(212f,15f)); lineTo(p(218f,92f)); close() }
+        drawPath(leftEar, fur); drawPath(rightEar, fur)
+        val innerL = Path().apply { moveTo(p(55f,73f)); lineTo(p(59f,31f)); lineTo(p(91f,62f)); close() }
+        val innerR = Path().apply { moveTo(p(169f,62f)); lineTo(p(201f,31f)); lineTo(p(205f,73f)); close() }
+        drawPath(innerL, Color(0xFFF3A1A0)); drawPath(innerR, Color(0xFFF3A1A0))
+        oval(35f,48f,225f,224f,fur)
+        oval(48f,105f,212f,213f,cream)
+        for (i in 0..2) drawLine(stripe,p(116f+i*14,58f),p(121f+i*14,91f),strokeWidth=4f*sx)
+        oval(53f,139f,112f,188f,Color(0xFFFFE2BC)); oval(148f,139f,207f,188f,Color(0xFFFFE2BC))
+        oval(70f,105f,112f,151f,Color(0xFF20231B)); oval(148f,105f,190f,151f,Color(0xFF20231B))
+        oval(75f,109f,108f,145f,Color(0xFF72B93D)); oval(153f,109f,186f,145f,Color(0xFF72B93D))
+        oval(84f,111f,101f,143f,Color(0xFF101810)); oval(162f,111f,179f,143f,Color(0xFF101810))
+        oval(86f,113f,94f,121f,Color.White); oval(164f,113f,172f,121f,Color.White)
+        val nose = Path().apply { moveTo(p(119f,158f)); lineTo(p(141f,158f)); lineTo(p(130f,171f)); close() }
+        drawPath(nose,Color(0xFFE87978))
+        drawLine(Color(0xFF75412B),p(130f,170f),p(130f,181f),2f*sx)
+        drawLine(Color(0xFF75412B),p(130f,181f),p(115f,187f),2f*sx)
+        drawLine(Color(0xFF75412B),p(130f,181f),p(145f,187f),2f*sx)
+        for (i in 0..2) {
+            val y = 158f + i*12f
+            drawLine(Color(0xFFFFF2DF),p(55f,y),p(13f,y-7f),1.5f*sx)
+            drawLine(Color(0xFFFFF2DF),p(205f,y),p(247f,y-7f),1.5f*sx)
+        }
+        // Two front paws rest over the lower edge of the round frame.
+        oval(38f,202f,112f,254f,Color(0xFFFFC77E))
+        oval(148f,202f,222f,254f,Color(0xFFFFC77E))
+        for (i in 0..2) {
+            drawLine(Color(0xFFD98B42),p(60f+i*14,226f),p(62f+i*14,238f),1.5f*sx)
+            drawLine(Color(0xFFD98B42),p(160f+i*17,226f),p(162f+i*17,238f),1.5f*sx)
+        }
+    }
+}
+
 @Composable
 private fun HomePage(status: String, hasConfig: Boolean, country: String, onConnect: () -> Unit, onServers: () -> Unit) {
     val connected = status == "ПОДКЛЮЧЕНО"
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(if (connected) "Персик защищает соединение!" else "Нажмите для подключения", color = white, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
-        Box(Modifier.size(244.dp).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFFFE978), gold, orange))).padding(7.dp).border(3.dp, Color(0xFFFFE778), CircleShape).padding(5.dp)) {
-            Image(painterResource(R.drawable.persik), "Персик", Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
+        Box(Modifier.size(264.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(236.dp).clip(CircleShape)
+                .background(Brush.radialGradient(listOf(Color(0xFF1E8B20), Color(0xFF064018), Color(0xFF03230E))))
+                .border(7.dp, orange, CircleShape).border(3.dp, Color(0xFFFFE778), CircleShape))
+            PersikMascot(Modifier.size(264.dp))
         }
         Spacer(Modifier.height(13.dp))
         Surface(color = if (connected) Color(0xFF159A12) else green, shape = RoundedCornerShape(30.dp), shadowElevation = 8.dp, modifier = Modifier.fillMaxWidth().clickable { onConnect() }) {
@@ -242,7 +323,7 @@ private fun PremiumPage() {
 @Composable
 private fun ProfilePage(hasConfig: Boolean, onImport: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(17.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(painterResource(R.drawable.persik), "Персик", Modifier.size(100.dp).clip(CircleShape).border(3.dp, gold, CircleShape), contentScale = ContentScale.Crop)
+        Box(Modifier.size(112.dp).border(3.dp, gold, CircleShape), contentAlignment = Alignment.Center) { PersikMascot(Modifier.fillMaxSize()) }
         Text("Персик VPN", color = white, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(8.dp))
         DarkCard {
             ProfileRow("👑", "Подписка", "Не активна")
