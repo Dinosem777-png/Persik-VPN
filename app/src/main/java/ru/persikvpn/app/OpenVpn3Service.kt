@@ -8,7 +8,10 @@ import android.content.Intent
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.Handler
+import android.os.Looper
 import android.content.pm.ServiceInfo
+import java.util.concurrent.atomic.AtomicBoolean
 import ru.persikvpn.openvpn3.*
 import java.util.concurrent.Executors
 import java.net.InetAddress
@@ -72,6 +75,7 @@ class OpenVpn3Service : VpnService() {
         try {
             lastConnectionError = ""
             System.loadLibrary("persik_openvpn3")
+            val connectedFlag = AtomicBoolean(false)
             val vpnClient = object : ClientAPI_OpenVPNClient() {
                 override fun tun_builder_new(): Boolean {
                     builder = Builder().setSession("Персик VPN")
@@ -177,12 +181,21 @@ class OpenVpn3Service : VpnService() {
 
                 override fun event(event: ClientAPI_Event) {
                     android.util.Log.i("PersikOpenVPN", "event name=${event.name} error=${event.error} fatal=${event.fatal} info=${event.info}")
-                    when (event.name) {
-                        "CONNECTED" -> publish("ПОДКЛЮЧЕНО")
-                        "DISCONNECTED" -> publish("ОТКЛЮЧЕНО")
+                    when (event.name.uppercase()) {
+                        "CONNECTED" -> {
+                            connectedFlag.set(true)
+                            publish("ПОДКЛЮЧЕНО")
+                        }
+                        "CONNECTING" -> publish("СОЕДИНЯЕМСЯ С СЕРВЕРОМ…")
+                        "RESOLVE" -> publish("ПОИСК АДРЕСА СЕРВЕРА…")
+                        "WAIT" -> publish("ОЖИДАЕМ ОТВЕТА СЕРВЕРА…")
+                        "DISCONNECTED" -> {
+                            connectedFlag.set(false)
+                            publish("ОТКЛЮЧЕНО")
+                        }
                         "CONNECTION_TIMEOUT" -> publish("ТАЙМ-АУТ: сервер не ответил")
                         else -> if (event.error) {
-                            lastConnectionError = "ОШИБКА VPN: " + event.info
+                            lastConnectionError = "ОШИБКА VPN: " + (event.info.ifBlank { event.name })
                             publish(lastConnectionError)
                             if (event.fatal) client?.stop()
                         }
@@ -190,7 +203,13 @@ class OpenVpn3Service : VpnService() {
                 }
 
                 override fun log(info: ClientAPI_LogInfo) {
-                    android.util.Log.i("PersikOpenVPN", info.text)
+                    val line = info.text
+                    android.util.Log.i("PersikOpenVPN", line)
+                    when {
+                        line.contains("Contacting", ignoreCase = true) -> publish("ПОИСК СЕРВЕРА…")
+                        line.contains("Connecting to", ignoreCase = true) -> publish("СВЯЗЬ С СЕРВЕРОМ…")
+                        line.contains("Peer Connection Initiated", ignoreCase = true) -> publish("ПРОВЕРКА VPN-ТУННЕЛЯ…")
+                    }
                 }
 
                 override fun external_pki_cert_request(request: ClientAPI_ExternalPKICertRequest) {}
@@ -214,7 +233,19 @@ class OpenVpn3Service : VpnService() {
             val evaluated = vpnClient.eval_config(config)
             if (evaluated.error) throw IllegalArgumentException(evaluated.message.ifBlank { "Профиль OpenVPN не прошёл проверку" })
 
+            // Do not leave the UI spinning forever when a volunteer relay is dead.
+            // Stop the OpenVPN client after 35 seconds unless the tunnel reached CONNECTED.
+            val mainHandler = Handler(Looper.getMainLooper())
+            val timeoutTask = Runnable {
+                if (!connectedFlag.get() && client === vpnClient) {
+                    lastConnectionError = "ТАЙМ-АУТ: сервер не ответил за 35 секунд. Выбери другой сервер."
+                    publish(lastConnectionError)
+                    vpnClient.stop()
+                }
+            }
+            mainHandler.postDelayed(timeoutTask, 35_000L)
             val result = vpnClient.connect()
+            mainHandler.removeCallbacks(timeoutTask)
             if (result.error) publish("ОШИБКА VPN: " + result.message)
             else if (lastConnectionError.isNotBlank()) publish(lastConnectionError)
             else publish("ОТКЛЮЧЕНО")
