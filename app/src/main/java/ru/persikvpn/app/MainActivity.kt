@@ -51,6 +51,8 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.concurrent.Executors
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val forest = Color(0xFF062C12)
 private val green = Color(0xFF19A51C)
@@ -234,7 +236,6 @@ private fun PersikApp(status: String, hasConfig: Boolean, subscriptionActive: Bo
                         Spacer(Modifier.width(5.dp))
                         Text("VPN", color = gold, fontSize = 27.sp, fontWeight = FontWeight.Black)
                     }
-                    Text("Твой интернет. Твои правила.", color = white, fontSize = 11.sp)
                 }
                 Text("⚙", color = white, fontSize = 26.sp, modifier = Modifier.clickable { tab = Tab.PROFILE })
             }
@@ -264,95 +265,120 @@ private fun PersikApp(status: String, hasConfig: Boolean, subscriptionActive: Bo
 
 @Composable
 private fun HomePage(status: String, hasConfig: Boolean, onConnect: () -> Unit) {
-    var speedText by remember { mutableStateOf("Измеряем…") }
-    LaunchedEffect(Unit) {
-        var previousRx = TrafficStats.getTotalRxBytes()
-        var previousTx = TrafficStats.getTotalTxBytes()
-        while (true) {
-            delay(1000)
-            val rx = TrafficStats.getTotalRxBytes()
-            val tx = TrafficStats.getTotalTxBytes()
-            if (rx >= 0 && tx >= 0 && previousRx >= 0 && previousTx >= 0) {
-                val down = ((rx - previousRx).coerceAtLeast(0) * 8) / 1000
-                val up = ((tx - previousTx).coerceAtLeast(0) * 8) / 1000
-                speedText = "↓ ${down} / ↑ ${up} Кбит/с"
-            } else speedText = "Недоступно"
-            previousRx = rx
-            previousTx = tx
-        }
-    }
     val connected = status == "ПОДКЛЮЧЕНО"
     val connecting = status.contains("ПОДКЛЮЧАЕМСЯ") || status.contains("ОТКЛЮЧАЕМСЯ")
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(Modifier.height(8.dp))
-        Text(
-            if (connected) "Персик защищает твоё соединение" else if (connecting) "Устанавливаем защищённое соединение…" else "Твой интернет под защитой Персика",
-            color = white, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(10.dp))
-        Image(
-            painter = painterResource(R.drawable.persik_mascot),
-            contentDescription = "Персик — маскот приложения",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.size(190.dp)
-        )
-        if (connecting) {
-            Spacer(Modifier.height(4.dp))
-            CircularProgressIndicator(color = gold, strokeWidth = 4.dp, modifier = Modifier.size(34.dp))
-            Spacer(Modifier.height(7.dp))
-            Text("Пожалуйста, подождите", color = Color(0xFFD4E8D0), fontSize = 12.sp)
+    var speedText by remember { mutableStateOf("—") }
+    var trafficText by remember { mutableStateOf("—") }
+    var uptimeText by remember { mutableStateOf("—") }
+    var ipText by remember { mutableStateOf("—") }
+
+    LaunchedEffect(connected) {
+        if (!connected) {
+            speedText = "—"
+            trafficText = "—"
+            uptimeText = "—"
         } else {
-            Spacer(Modifier.height(12.dp))
-            Surface(
-                color = if (connected) Color(0xFF168D27) else orange,
-                shape = RoundedCornerShape(30.dp),
-                shadowElevation = 10.dp,
-                modifier = Modifier.fillMaxWidth().clickable { onConnect() }
-            ) {
-                Text(
-                    if (connected) "ОТКЛЮЧИТЬ" else "ПОДКЛЮЧИТЬ",
-                    color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp,
-                    textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 18.dp)
-                )
+            val baseRx = TrafficStats.getTotalRxBytes().coerceAtLeast(0L)
+            val baseTx = TrafficStats.getTotalTxBytes().coerceAtLeast(0L)
+            var previousRx = baseRx
+            var previousTx = baseTx
+            val started = System.currentTimeMillis()
+            while (true) {
+                delay(1000)
+                val rx = TrafficStats.getTotalRxBytes().coerceAtLeast(0L)
+                val tx = TrafficStats.getTotalTxBytes().coerceAtLeast(0L)
+                val down = ((rx - previousRx).coerceAtLeast(0L) * 8L) / 1000L
+                val up = ((tx - previousTx).coerceAtLeast(0L) * 8L) / 1000L
+                speedText = "↓ ${down} / ↑ ${up} Кбит/с"
+                trafficText = "↓ ${formatTraffic(rx - baseRx)}  ↑ ${formatTraffic(tx - baseTx)}"
+                val seconds = ((System.currentTimeMillis() - started) / 1000L).coerceAtLeast(0L)
+                uptimeText = String.format(Locale.getDefault(), "%02d:%02d:%02d", seconds / 3600, (seconds % 3600) / 60, seconds % 60)
+                previousRx = rx
+                previousTx = tx
             }
         }
-        Spacer(Modifier.height(14.dp))
-        DarkCard {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(if (connected) "🟢" else "🛡", fontSize = 25.sp)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
+    }
+
+    LaunchedEffect(connected) {
+        ipText = if (!connected) "—" else "Определяем…"
+        if (connected) {
+            ipText = withContext(Dispatchers.IO) {
+                try {
+                    URL("https://api.ipify.org").openConnection().apply {
+                        connectTimeout = 7000
+                        readTimeout = 7000
+                    }.getInputStream().bufferedReader().use { it.readText().trim() }
+                } catch (_: Exception) { "Недоступен" }
+            }
+        }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val mascotSize = (maxHeight * 0.29f).coerceIn(112.dp, 178.dp)
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceEvenly
+        ) {
+            Image(
+                painter = painterResource(R.drawable.persik_mascot),
+                contentDescription = "Персик — маскот приложения",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(mascotSize)
+            )
+            if (connecting) {
+                CircularProgressIndicator(color = gold, strokeWidth = 4.dp, modifier = Modifier.size(30.dp))
+                Text("Устанавливаем защищённое соединение…", color = white, fontSize = 13.sp, textAlign = TextAlign.Center)
+            } else {
+                Surface(
+                    color = if (connected) Color(0xFF168D27) else orange,
+                    shape = RoundedCornerShape(24.dp),
+                    shadowElevation = 10.dp,
+                    modifier = Modifier.fillMaxWidth().clickable { onConnect() }
+                ) {
                     Text(
-                        if (connected) "Успешно подключено" else if (connecting) "Подключение…" else "VPN не подключён",
-                        color = white, fontSize = 15.sp, fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        if (connected) "Сервер: Германия" else if (hasConfig) "Готов к защищённому подключению" else "Добавьте личный VPN-ключ в профиле",
-                        color = Color(0xFFB8E6AF), fontSize = 11.sp
+                        if (connected) "ОТКЛЮЧИТЬ VPN" else "ПОДКЛЮЧИТЬ VPN",
+                        color = Color.White, fontWeight = FontWeight.Black, fontSize = 17.sp,
+                        textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 15.dp)
                     )
                 }
-                Text(if (connected) "АКТИВЕН" else "ОЖИДАНИЕ", color = if (connected) lime else gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+            DarkCard {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (connected) "●" else "◉", color = if (connected) lime else gold, fontSize = 22.sp)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            if (connected) "Защищённое соединение активно" else if (connecting) "Подключение…" else "VPN не подключён",
+                            color = white, fontSize = 14.sp, fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            if (connected) "Сервер: Германия" else if (hasConfig) "Готов к подключению" else "Привяжи Telegram, чтобы получить доступ",
+                            color = Color(0xFFB8E6AF), fontSize = 10.sp
+                        )
+                    }
+                    Text(if (connected) "АКТИВЕН" else "ОЖИДАНИЕ", color = if (connected) lime else gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatCard("⚡", "Скорость", if (connected) speedText else "—", Modifier.weight(1f))
+                StatCard("⇅", "Трафик сессии", if (connected) trafficText else "—", Modifier.weight(1f))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatCard("◉", "Внешний IP", if (connected) ipText else "—", Modifier.weight(1f))
+                StatCard("◷", "Время сессии", if (connected) uptimeText else "—", Modifier.weight(1f))
+            }
+            if (status.startsWith("ОШИБКА") || status.startsWith("НУЖНО") || status.startsWith("СНАЧАЛА")) {
+                Text(status, color = Color(0xFFFFC078), fontSize = 10.sp, textAlign = TextAlign.Center)
             }
         }
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            StatCard("⚡", "Скорость сети", speedText, Modifier.weight(1f))
-            StatCard("⇅", "Трафик", "—", Modifier.weight(1f))
-        }
-        Spacer(Modifier.height(9.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            StatCard("◉", "Ваш IP", if (connected) "Определяется" else "—", Modifier.weight(1f))
-            StatCard("◷", "Время", if (connected) "Подключено" else "—", Modifier.weight(1f))
-        }
-        if (status.startsWith("ОШИБКА") || status.startsWith("НУЖНО") || status.startsWith("СНАЧАЛА")) {
-            Spacer(Modifier.height(9.dp))
-            Text(status, color = Color(0xFFFFC078), fontSize = 11.sp, textAlign = TextAlign.Center)
-        }
-        Spacer(Modifier.height(12.dp))
     }
+}
+
+private fun formatTraffic(bytes: Long): String {
+    val mb = bytes / (1024.0 * 1024.0)
+    return if (mb >= 1024.0) String.format(Locale.getDefault(), "%.2f ГБ", mb / 1024.0)
+    else String.format(Locale.getDefault(), "%.1f МБ", mb)
 }
 
 @Composable
@@ -419,7 +445,7 @@ private fun ProfilePage(hasConfig: Boolean, active: Boolean, expiry: Long, messa
                 Text("Профиль Персика", color = white, fontSize = 22.sp, fontWeight = FontWeight.Black)
                 Text("Управление аккаунтом", color = Color(0xFFD4E8D0), fontSize = 12.sp)
             }
-            Text("🍑", fontSize = 36.sp)
+            Text("🐾", fontSize = 36.sp)
         }
         Spacer(Modifier.height(12.dp))
         OrangeButton(if (hasConfig) "🍑  Перепривязать Telegram" else "🍑  Привязать Telegram", onPair)
