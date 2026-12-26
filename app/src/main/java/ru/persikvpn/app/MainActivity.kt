@@ -2,6 +2,7 @@ package ru.persikvpn.app
 
 import android.app.Activity
 import android.net.VpnService
+import android.net.TrafficStats
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -39,6 +40,7 @@ import com.wireguard.config.Config
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.concurrent.Executors
+import kotlinx.coroutines.delay
 
 private val forest = Color(0xFF062C12)
 private val green = Color(0xFF19A51C)
@@ -163,7 +165,7 @@ private fun PersikApp(status: String, hasConfig: Boolean, onConnect: () -> Unit,
     Box(Modifier.fillMaxSize()) {
         Image(painter = painterResource(R.drawable.grass_background), contentDescription = "Зелёная трава", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Color(0x33031B0A)))
-        Column(Modifier.fillMaxSize().padding(top = 28.dp, bottom = 8.dp)) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("🐾", fontSize = 25.sp)
@@ -206,6 +208,23 @@ private fun PersikApp(status: String, hasConfig: Boolean, onConnect: () -> Unit,
 
 @Composable
 private fun HomePage(status: String, hasConfig: Boolean, onConnect: () -> Unit) {
+    var speedText by remember { mutableStateOf("Измеряем…") }
+    LaunchedEffect(Unit) {
+        var previousRx = TrafficStats.getTotalRxBytes()
+        var previousTx = TrafficStats.getTotalTxBytes()
+        while (true) {
+            delay(1000)
+            val rx = TrafficStats.getTotalRxBytes()
+            val tx = TrafficStats.getTotalTxBytes()
+            if (rx >= 0 && tx >= 0 && previousRx >= 0 && previousTx >= 0) {
+                val down = ((rx - previousRx).coerceAtLeast(0) * 8) / 1000
+                val up = ((tx - previousTx).coerceAtLeast(0) * 8) / 1000
+                speedText = "↓ ${down} / ↑ ${up} Кбит/с"
+            } else speedText = "Недоступно"
+            previousRx = rx
+            previousTx = tx
+        }
+    }
     val connected = status == "ПОДКЛЮЧЕНО"
     val connecting = status.contains("ПОДКЛЮЧАЕМСЯ") || status.contains("ОТКЛЮЧАЕМСЯ")
     Column(
@@ -264,7 +283,7 @@ private fun HomePage(status: String, hasConfig: Boolean, onConnect: () -> Unit) 
         }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            StatCard("⚡", "Скорость", "—", Modifier.weight(1f))
+            StatCard("⚡", "Скорость сети", speedText, Modifier.weight(1f))
             StatCard("⇅", "Трафик", "—", Modifier.weight(1f))
         }
         Spacer(Modifier.height(9.dp))
