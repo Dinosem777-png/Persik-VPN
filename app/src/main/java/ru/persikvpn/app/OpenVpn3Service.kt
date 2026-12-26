@@ -49,6 +49,8 @@ class OpenVpn3Service : VpnService() {
     @Volatile private var tunFd: Int = -1
     @Volatile private var lastConnectionError: String = ""
     @Volatile private var lastDiagnostic: String = ""
+    @Volatile private var lastStage: String = "Ожидание первого события OpenVPN"
+    @Volatile private var lastLogLine: String = ""
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
@@ -76,6 +78,8 @@ class OpenVpn3Service : VpnService() {
         try {
             lastConnectionError = ""
             lastDiagnostic = ""
+            lastStage = "Запуск OpenVPN 3"
+            lastLogLine = ""
             System.loadLibrary("persik_openvpn3")
             val connectedFlag = AtomicBoolean(false)
             val vpnClient = object : ClientAPI_OpenVPNClient() {
@@ -182,6 +186,7 @@ class OpenVpn3Service : VpnService() {
                 override fun pause_on_connection_timeout(): Boolean = true
 
                 override fun event(event: ClientAPI_Event) {
+                    lastStage = "${event.name}: ${event.info}".take(220)
                     android.util.Log.i("PersikOpenVPN", "event name=${event.name} error=${event.error} fatal=${event.fatal} info=${event.info}")
                     when (event.name.uppercase()) {
                         "CONNECTED" -> {
@@ -207,6 +212,7 @@ class OpenVpn3Service : VpnService() {
 
                 override fun log(info: ClientAPI_LogInfo) {
                     val line = info.text
+                    if (line.isNotBlank()) lastLogLine = line.trim().takeLast(220)
                     android.util.Log.i("PersikOpenVPN", line)
                     if (line.contains("error", true) || line.contains("failed", true) ||
                         line.contains("TLS", true) || line.contains("transport", true) ||
@@ -246,7 +252,12 @@ class OpenVpn3Service : VpnService() {
             val mainHandler = Handler(Looper.getMainLooper())
             val timeoutTask = Runnable {
                 if (!connectedFlag.get() && client === vpnClient) {
-                    val detail = lastDiagnostic.takeIf { it.isNotBlank() }?.let { " Последнее сообщение: $it" } ?: ""
+                    val details = listOfNotNull(
+                        lastStage.takeIf { it.isNotBlank() },
+                        lastDiagnostic.takeIf { it.isNotBlank() },
+                        lastLogLine.takeIf { it.isNotBlank() }
+                    ).distinct().joinToString(" | ").take(600)
+                    val detail = if (details.isNotBlank()) " Диагностика: $details" else " OpenVPN не сообщил этап подключения."
                     lastConnectionError = "ТАЙМ-АУТ: нет соединения за 35 секунд.$detail"
                     android.util.Log.e("PersikOpenVPN", lastConnectionError)
                     publish(lastConnectionError)
