@@ -407,6 +407,13 @@ private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: (
     var selectedCountry by remember { mutableStateOf("Все страны") }
     var selectedServer by remember { mutableStateOf<VpnGateServer?>(null) }
 
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(10 * 60 * 1000L)
+            refreshToken++
+        }
+    }
+
     LaunchedEffect(refreshToken) {
         loading = true
         error = ""
@@ -453,7 +460,12 @@ private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: (
                 OrangeButton("Повторить загрузку", onClick = { refreshToken++ })
             }
         } else {
-            Text("Найдено серверов: ${servers.size}", color = lime, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Найдено серверов: ${servers.size}", color = lime, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("↻ Обновить", color = gold, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { refreshToken++ }.padding(6.dp))
+            }
+            Text("Автообновление каждые 10 минут, пока открыт экран.", color = Color(0xFFBBD2B7), fontSize = 10.sp)
             Spacer(Modifier.height(7.dp))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                 (listOf("Все страны") + countryNames).forEach { name ->
