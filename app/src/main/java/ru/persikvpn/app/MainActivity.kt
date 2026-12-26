@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.sp
 import com.wireguard.android.backend.GoBackend
 import com.wireguard.android.backend.Tunnel
 import com.wireguard.config.Config
+import java.io.ByteArrayInputStream
+import java.io.File
 import java.util.concurrent.Executors
 
 private val forest = Color(0xFF062C12)
@@ -63,8 +65,10 @@ class MainActivity : ComponentActivity() {
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) worker.execute {
             try {
-                val parsed = contentResolver.openInputStream(uri)?.use { Config.parse(it) }
+                val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: throw IllegalStateException("Не удалось открыть файл")
+                val parsed = Config.parse(ByteArrayInputStream(bytes))
+                File(filesDir, "persik-wireguard.conf").writeBytes(bytes)
                 config = parsed
                 runOnUiThread { hasConfig = true; status = "КОНФИГУРАЦИЯ ГОТОВА" }
             } catch (e: Exception) {
@@ -76,6 +80,19 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         backend = GoBackend(this)
+        // Store imported VPN profile in app-private storage; never bundle secrets in GitHub/APK.
+        try {
+            val saved = File(filesDir, "persik-wireguard.conf")
+            if (saved.exists()) {
+                config = saved.inputStream().use { Config.parse(it) }
+                hasConfig = true
+                status = "КОНФИГУРАЦИЯ ГОТОВА"
+            }
+        } catch (_: Exception) {
+            config = null
+            hasConfig = false
+            status = "НУЖНО ПОВТОРНО ДОБАВИТЬ .CONF"
+        }
         setContent {
             MaterialTheme {
                 PersikApp(status, hasConfig,
