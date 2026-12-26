@@ -246,8 +246,8 @@ class OpenVpn3Service : VpnService() {
             mainHandler.postDelayed(timeoutTask, 35_000L)
             val result = vpnClient.connect()
             mainHandler.removeCallbacks(timeoutTask)
-            if (result.error) publish("ОШИБКА VPN: " + result.message)
-            else if (lastConnectionError.isNotBlank()) publish(lastConnectionError)
+            if (lastConnectionError.isNotBlank()) publish(lastConnectionError)
+            else if (result.error) publish("ОШИБКА VPN: " + result.message)
             else publish("ОТКЛЮЧЕНО")
         } catch (e: Exception) {
             publish("ОШИБКА VPN: " + (e.message ?: "не удалось запустить OpenVPN 3"))
