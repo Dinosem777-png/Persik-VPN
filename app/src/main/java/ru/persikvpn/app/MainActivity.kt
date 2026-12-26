@@ -7,6 +7,16 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.graphics.Color as AndroidColor
+import android.util.Base64
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.SecretKey
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -56,6 +66,9 @@ class MainActivity : ComponentActivity() {
     private var config: Config? = null
     private var status by mutableStateOf("ОТКЛЮЧЕНО")
     private var hasConfig by mutableStateOf(false)
+    private var subscriptionActive by mutableStateOf(false)
+    private var subscriptionExpiry by mutableLongStateOf(0L)
+    private var accountMessage by mutableStateOf("Привяжи Telegram для загрузки подписки")
 
     private val tunnel = object : Tunnel {
         override fun getName() = "persik"
@@ -120,10 +133,48 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             MaterialTheme {
-                PersikApp(status, hasConfig,
+                PersikApp(status, hasConfig, subscriptionActive, subscriptionExpiry, accountMessage,
                     onConnect = { if (status == "ПОДКЛЮЧЕНО") disconnectTunnel() else requestConnect() },
                     onPair = { pairingLauncher.launch(Intent(this, PairingActivity::class.java)) },
                     onImport = { picker.launch(arrayOf("*/*")) })
+            }
+        }
+        loadAccount()
+    }
+
+    private fun loadAccount() {
+        worker.execute {
+            try {
+                val prefs = getSharedPreferences("persik_secure", MODE_PRIVATE)
+                val iv = prefs.getString("token_iv", null) ?: throw IllegalStateException("NO_TOKEN")
+                val data = prefs.getString("token_data", null) ?: throw IllegalStateException("NO_TOKEN")
+                val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                val key = store.getKey("persik_vpn_session_key", null) as? SecretKey ?: throw IllegalStateException("NO_KEY")
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.DECRYPT_MODE, key, javax.crypto.spec.GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)))
+                val token = String(cipher.doFinal(Base64.decode(data, Base64.NO_WRAP)), Charsets.UTF_8)
+                val conn = (URL("https://109-120-140-211.sslip.io/v1/me").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 12000
+                    readTimeout = 15000
+                    setRequestProperty("Authorization", "Bearer " + token)
+                }
+                val obj = try {
+                    val code = conn.responseCode
+                    val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                    val body = stream?.bufferedReader()?.use { it.readText() } ?: ""
+                    if (code !in 200..299) throw IllegalStateException("HTTP " + code)
+                    JSONObject(body)
+                } finally { conn.disconnect() }
+                val active = obj.optBoolean("active", false)
+                val expiry = obj.optLong("expires_at", 0L)
+                runOnUiThread {
+                    subscriptionActive = active
+                    subscriptionExpiry = expiry
+                    accountMessage = if (active) "Подписка активна" else "Подписка не активна"
+                }
+            } catch (_: Exception) {
+                runOnUiThread { accountMessage = "Привяжи Telegram или проверь подключение" }
             }
         }
     }
@@ -159,7 +210,7 @@ private enum class Tab(val title: String, val icon: String) {
 }
 
 @Composable
-private fun PersikApp(status: String, hasConfig: Boolean, onConnect: () -> Unit, onPair: () -> Unit, onImport: () -> Unit) {
+private fun PersikApp(status: String, hasConfig: Boolean, subscriptionActive: Boolean, subscriptionExpiry: Long, accountMessage: String, onConnect: () -> Unit, onPair: () -> Unit, onImport: () -> Unit) {
     var tab by remember { mutableStateOf(Tab.HOME) }
     var country by remember { mutableStateOf("Германия") }
     Box(Modifier.fillMaxSize()) {
@@ -186,8 +237,8 @@ private fun PersikApp(status: String, hasConfig: Boolean, onConnect: () -> Unit,
                 when (tab) {
                     Tab.HOME -> HomePage(status, hasConfig, onConnect)
                     Tab.SERVERS -> ServersPage(country, onSelect = { country = it; tab = Tab.HOME }, onImport = onImport)
-                    Tab.PREMIUM -> PremiumPage()
-                    Tab.PROFILE -> ProfilePage(hasConfig, onPair)
+                    Tab.PREMIUM -> PremiumPage(subscriptionActive, subscriptionExpiry, accountMessage)
+                    Tab.PROFILE -> ProfilePage(hasConfig, subscriptionActive, subscriptionExpiry, accountMessage, onPair)
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 6.dp)
@@ -340,10 +391,12 @@ private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: (
 }
 
 @Composable
-private fun PremiumPage() {
+private fun PremiumPage(active: Boolean, expiry: Long, message: String) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("Подписка Персика", color = gold, fontSize = 24.sp, fontWeight = FontWeight.Black)
         Text("👑", fontSize = 66.sp, modifier = Modifier.padding(15.dp))
+        SubscriptionCard(active, expiry, message)
+        Spacer(Modifier.height(12.dp))
         DarkCard {
             Text("Премиум-возможности", color = white, fontSize = 19.sp, fontWeight = FontWeight.Bold)
             Text("• Защищённое подключение\n• Серверы в разных странах\n• Подключение нескольких устройств\n• Приоритетная поддержка", color = white, fontSize = 14.sp, lineHeight = 25.sp)
@@ -353,7 +406,7 @@ private fun PremiumPage() {
 }
 
 @Composable
-private fun ProfilePage(hasConfig: Boolean, onPair: () -> Unit) {
+private fun ProfilePage(hasConfig: Boolean, active: Boolean, expiry: Long, message: String, onPair: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 15.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -366,6 +419,8 @@ private fun ProfilePage(hasConfig: Boolean, onPair: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         OrangeButton(if (hasConfig) "🍑  Перепривязать Telegram" else "🍑  Привязать Telegram", onPair)
         Spacer(Modifier.height(12.dp))
+        SubscriptionCard(active, expiry, message)
+        Spacer(Modifier.height(10.dp))
         DarkCard {
             ProfileRow("👑", "Подписка", "Загружаем данные аккаунта…")
             ProfileRow("🪙", "Баланс", "Управление через Telegram")
@@ -374,6 +429,30 @@ private fun ProfilePage(hasConfig: Boolean, onPair: () -> Unit) {
             ProfileRow("🎧", "Поддержка", "@persikkvpn")
             ProfileRow("ⓘ", "О приложении", "Версия 0.2")
         }
+    }
+}
+
+@Composable
+private fun SubscriptionCard(active: Boolean, expiry: Long, message: String) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis() / 1000L) }
+    LaunchedEffect(expiry, active) {
+        while (true) {
+            now = System.currentTimeMillis() / 1000L
+            delay(1000)
+        }
+    }
+    val remaining = (expiry - now).coerceAtLeast(0L)
+    val days = remaining / 86400
+    val hours = (remaining % 86400) / 3600
+    val minutes = (remaining % 3600) / 60
+    val date = if (expiry > 0) SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(expiry * 1000L)) else "—"
+    DarkCard {
+        Text(if (active && remaining > 0) "🟢 ПОДПИСКА АКТИВНА" else "🔒 ПОДПИСКА НЕ АКТИВНА",
+            color = if (active && remaining > 0) lime else gold, fontWeight = FontWeight.Black, fontSize = 15.sp)
+        Spacer(Modifier.height(6.dp))
+        Text(if (active && remaining > 0) "$days дн. $hours ч. $minutes мин. осталось" else message,
+            color = white, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text("Действует до: $date", color = Color(0xFFD4E8D0), fontSize = 12.sp)
     }
 }
 
