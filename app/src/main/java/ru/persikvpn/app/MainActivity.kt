@@ -311,16 +311,14 @@ private fun PersikApp(status: String, hasConfig: Boolean, subscriptionActive: Bo
                     Tab.PROFILE -> ProfilePage(hasConfig, subscriptionActive, subscriptionExpiry, accountMessage, onPair)
                 }
             }
-            if (tab != Tab.PREMIUM) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 6.dp)
-                    .clip(RoundedCornerShape(17.dp)).background(Color(0xF0062410))
-                    .border(1.dp, Color(0x6675C95A), RoundedCornerShape(17.dp)).padding(vertical = 7.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly) {
-                    Tab.values().forEach { item ->
-                        Column(Modifier.weight(1f).clickable { tab = item }.padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(item.icon, color = if (tab == item) gold else white, fontSize = 23.sp)
-                            Text(item.title, color = if (tab == item) gold else white, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 6.dp)
+                .clip(RoundedCornerShape(17.dp)).background(Color(0xF0062410))
+                .border(1.dp, Color(0x6675C95A), RoundedCornerShape(17.dp)).padding(vertical = 7.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly) {
+                Tab.values().forEach { item ->
+                    Column(Modifier.weight(1f).clickable { tab = item }.padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(item.icon, color = if (tab == item) gold else white, fontSize = 23.sp)
+                        Text(item.title, color = if (tab == item) gold else white, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
