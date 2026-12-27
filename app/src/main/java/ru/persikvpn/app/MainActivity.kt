@@ -215,14 +215,13 @@ class MainActivity : ComponentActivity() {
 }
 
 private enum class Tab(val title: String, val icon: String) {
-    HOME("Главная", "⌂"), SERVERS("Серверы", "◎"), PREMIUM("Подписка", "♛"), PROFILE("Профиль", "●")
+    HOME("Главная", "⌂"), PREMIUM("Подписка", "♛"), PROFILE("Профиль", "●")
 }
 
 @Composable
 private fun PersikApp(status: String, hasConfig: Boolean, subscriptionActive: Boolean, subscriptionExpiry: Long, accountMessage: String, onConnect: () -> Unit, onPair: () -> Unit, onImport: () -> Unit) {
     val context = LocalContext.current
     var tab by remember { mutableStateOf(Tab.HOME) }
-    var country by remember { mutableStateOf("Германия") }
     Box(Modifier.fillMaxSize()) {
         Image(painter = painterResource(R.drawable.grass_background), contentDescription = "Зелёная трава", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Color(0x33031B0A)))
@@ -245,7 +244,6 @@ private fun PersikApp(status: String, hasConfig: Boolean, subscriptionActive: Bo
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (tab) {
                     Tab.HOME -> HomePage(status, hasConfig, onConnect)
-                    Tab.SERVERS -> ServersPage(country, onSelect = { country = it; tab = Tab.HOME }, onImport = onImport)
                     Tab.PREMIUM -> PremiumPage(subscriptionActive, subscriptionExpiry, accountMessage, onOpenBot = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/Persikkvpn_bot"))) })
                     Tab.PROFILE -> ProfilePage(hasConfig, subscriptionActive, subscriptionExpiry, accountMessage, onPair)
                 }
@@ -397,33 +395,6 @@ private fun StatCard(icon: String, title: String, value: String, modifier: Modif
         Text(value, color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
     }
 }
-@Composable
-private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: () -> Unit) {
-    val countries = listOf("🇷🇺" to "Россия", "🇩🇪" to "Германия", "🇫🇷" to "Франция", "🇳🇱" to "Нидерланды", "🇵🇱" to "Польша", "🇺🇸" to "США", "🇬🇧" to "Великобритания", "🇨🇦" to "Канада", "🇹🇷" to "Турция")
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(17.dp)) {
-        Text("Выбор сервера", color = white, fontSize = 23.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 12.dp))
-        DarkCard { Text("⌕  Поиск страны…", color = Color.LightGray, fontSize = 14.sp) }
-        Spacer(Modifier.height(8.dp))
-        countries.forEach { (flag, name) ->
-            val active = country == name
-            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(13.dp))
-                .background(if (active) Color(0xFF24451B) else card)
-                .border(if (active) 2.dp else 1.dp, if (active) gold else Color(0x4466AA55), RoundedCornerShape(13.dp))
-                .clickable { if (name == "Германия") onSelect(name) }
-                .padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(flag, fontSize = 22.sp)
-                Spacer(Modifier.width(12.dp))
-                Text(name, color = white, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text(if (name == "Германия") "WireGuard .conf" else "Скоро", color = if (name == "Германия") lime else Color.LightGray, fontSize = 10.sp)
-                Text(if (active) "●" else "○", color = gold, fontSize = 18.sp)
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        OrangeButton("⚡  Импортировать .conf", onImport)
-        Text("Другие страны появятся после настройки серверов. Выбор страны сам по себе не переключает VPN.", color = Color(0xFFD4E8D0), fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(12.dp))
-    }
-}
-
 @Composable
 private fun PremiumPage(active: Boolean, expiry: Long, message: String, onOpenBot: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
