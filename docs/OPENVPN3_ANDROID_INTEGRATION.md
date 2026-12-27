@@ -59,7 +59,7 @@ The official `TunBuilderBase` callbacks must be bridged to Android's `VpnService
 
 ## Build status
 
-GitHub Actions run #76 for commit `46743042e9fb44b86db313fbc9e7d341464a8246` completed successfully on 2026-12-27. It built and uploaded the existing debug APK artifact (`PersikVPN-debug`). This confirms the branch and recursive submodule checkout do not break the current Android build. It does **not** validate an OpenVPN native build: Gradle does not yet invoke CMake for OpenVPN 3, and the APK does not contain an operational in-app VPN Gate engine.
+GitHub Actions run #77 for commit `3db6be3eab2e83609b81c0e0fc3e5fbd86da1f7a` completed successfully on 2026-12-27 and uploaded the existing debug APK. That run predates native CMake integration. The first native-build CI attempt (#82) failed during Android SDK setup before Gradle/CMake ran; the workflow was changed to use the SDK tools already present on GitHub-hosted Ubuntu runners. The native CMake build is therefore pending CI verification.
 
 ## Repository integration progress
 
@@ -70,7 +70,15 @@ GitHub Actions run #76 for commit `46743042e9fb44b86db313fbc9e7d341464a8246` com
 - `.github/workflows/android-apk.yml` checks out recursive submodules and
   runs on this feature branch, so CI receives the exact OpenVPN 3 source tree.
 
-This is source acquisition only. The Android app still does not call OpenVPN 3:
-there is not yet a SWIG/JNI binding, Android TunBuilder adapter, OpenVPN
-VpnService, or working native build. The existing VPN Gate action still exports
-the profile to another app until those pieces are implemented and tested.
+## Native build scaffold (in progress)
+
+- `app/src/main/cpp/CMakeLists.txt` now defines an Android shared-library target that compiles the pinned OpenVPN 3 client source and its data-epoch implementation.
+- Asio, fmt, LZ4, and mbedTLS are fetched from pinned upstream commits for the native build.
+- Gradle now requests the Android NDK/CMake build for `arm64-v8a` and packages `libpersik_openvpn3.so`.
+- `jni_bridge.cpp` and `OpenVpn3Native.kt` provide a small load/version smoke-test entry point. This is not a connection API and is not called by the VPN UI.
+- CI checks that the native library is present in the APK. The build has not yet passed in CI; the workflow setup was corrected after the first native CI attempt failed before compilation.
+
+The native client core is not yet connected to an Android `VpnService`. There is
+no TunBuilder adapter, no start/stop session API, and no in-app VPN Gate tunnel.
+The existing VPN Gate action still exports the profile to another app until
+those pieces are implemented and tested. WireGuard remains unchanged.
