@@ -1,11 +1,8 @@
 package ru.persikvpn.app
 
 /**
- * Runtime smoke-test entry point for the embedded OpenVPN 3 native library.
- *
- * This only verifies that the native library is packaged and loadable. It does
- * not start a VPN session; the Android VpnService/TunBuilder bridge is a
- * separate implementation stage.
+ * Runtime entry points for the embedded OpenVPN 3 native library.
+ * Profile validation does not start a VPN session.
  */
 internal object OpenVpn3Native {
     init {
@@ -13,4 +10,5 @@ internal object OpenVpn3Native {
     }
 
     external fun nativeCoreVersion(): String
+    external fun nativeValidateProfile(profile: String): String
 }
