@@ -404,7 +404,7 @@ private fun PremiumPage(active: Boolean, expiry: Long, message: String, onOpenBo
         Spacer(Modifier.height(12.dp))
         DarkCard {
             Text("Премиум-возможности", color = white, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text("• Защищённое подключение\n• Серверы в разных странах\n• Подключение нескольких устройств\n• Приоритетная поддержка", color = white, fontSize = 14.sp, lineHeight = 25.sp)
+            Text("• Защищённое подключение\n• Автоматическое подключение к доступному серверу\n• Подключение нескольких устройств\n• Приоритетная поддержка", color = white, fontSize = 14.sp, lineHeight = 25.sp)
         }
         Spacer(Modifier.height(12.dp))
         DarkCard {
