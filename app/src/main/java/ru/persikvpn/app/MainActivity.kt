@@ -195,6 +195,11 @@ class MainActivity : ComponentActivity() {
 
     private fun exportVpnGateProfile(server: VpnGateServer) {
         try {
+            val validation = OpenVpn3Native.nativeValidateProfile(server.openVpnConfig)
+            if (!validation.startsWith("OK:")) {
+                status = "ОШИБКА ПРОФИЛЯ VPN GATE: " + validation.removePrefix("ERROR:").trim()
+                return
+            }
             val file = File(cacheDir, "vpngate-" + server.countryCode + "-" + server.ip.replace('.', '-') + ".ovpn")
             file.writeText(server.openVpnConfig, Charsets.UTF_8)
             val uri = FileProvider.getUriForFile(this, packageName + ".fileprovider", file)
