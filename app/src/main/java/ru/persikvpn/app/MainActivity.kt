@@ -462,28 +462,40 @@ private fun PremiumPage(active: Boolean, expiry: Long, message: String, onOpenBo
 
 @Composable
 private fun ProfilePage(hasConfig: Boolean, active: Boolean, expiry: Long, message: String, onPair: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 15.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Column(
+        Modifier.fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Профиль", color = white, fontSize = 25.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Serif, letterSpacing = 1.1.sp)
-                Text("Управление аккаунтом", color = Color(0xFFD4E8D0), fontSize = 12.sp)
+                Text(
+                    "Профиль",
+                    color = white,
+                    fontSize = 27.sp,
+                    fontWeight = FontWeight.Black,
+                    fontFamily = FontFamily.Serif,
+                    letterSpacing = 1.2.sp
+                )
+                Text("Ваш аккаунт и доступ", color = Color(0xFFD4E8D0), fontSize = 12.sp)
             }
-            Text("🐾", fontSize = 36.sp)
+            Text("🍑", fontSize = 34.sp)
         }
-        Spacer(Modifier.height(12.dp))
-        OrangeButton(if (hasConfig) "🍑  Перепривязать Telegram" else "🍑  Привязать Telegram", onPair)
-        Spacer(Modifier.height(12.dp))
-        SubscriptionCard(active, expiry, message)
         Spacer(Modifier.height(10.dp))
+        OrangeButton(if (hasConfig) "🍑  Перепривязать Telegram" else "🍑  Привязать Telegram", onPair)
+        Spacer(Modifier.height(10.dp))
+        SubscriptionCard(active, expiry, message)
+        Spacer(Modifier.height(9.dp))
         DarkCard {
-            ProfileRow("👑", "Подписка", "Загружаем данные аккаунта…")
+            ProfileRow("👑", "Подписка", if (active) "Активна" else "Проверка в Telegram")
             ProfileRow("🪙", "Баланс", "Управление через Telegram")
-            ProfileRow("▣", "Устройства", "Это устройство")
-            ProfileRow("♧", "Уведомления", "Скоро")
+            ProfileRow("📱", "Устройства", "Это устройство")
+            ProfileRow("🔔", "Уведомления", "Скоро")
             ProfileRow("🎧", "Поддержка", "@persikkvpn")
             ProfileRow("ⓘ", "О приложении", "Версия 0.2")
         }
+        Spacer(Modifier.height(12.dp))
     }
 }
 
@@ -513,14 +525,19 @@ private fun SubscriptionCard(active: Boolean, expiry: Long, message: String) {
 
 @Composable
 private fun ProfileRow(icon: String, title: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(icon, fontSize = 21.sp)
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(39.dp).clip(CircleShape).background(Color(0x3377C75D)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(icon, fontSize = 19.sp)
+        }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = white, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Text(value, color = Color(0xFFBBD2B7), fontSize = 11.sp)
         }
-        Text("›", color = white, fontSize = 24.sp)
+        Text("›", color = Color(0xFFD4E8D0), fontSize = 23.sp)
     }
 }
 
