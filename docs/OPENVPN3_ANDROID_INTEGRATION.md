@@ -20,11 +20,23 @@ Official upstream:
 
 OpenVPN 3 is offered under MPL-2.0 or AGPL-3.0-only (with the stated OpenSSL exception). Select and document the applicable license before vendoring or linking the core, retain upstream notices, and publish modifications to covered files as required by the selected license.
 
-Do not copy the OpenVPN for Android application/UI from schwabe/ics-openvpn into this project as a shortcut. Its own developer documentation states that the app is GPL-licensed and that a closed-source custom UI requires a separate paid license. It is not a drop-in Android library.
+Do not copy the OpenVPN for Android application/UI from schwabe/ics-openvpn into this project as a shortcut. Its own developer documentation states that the app is GPL-licensed and that a closed-source custom UI requires a separate paid license. It is not a drop-in Android library. Its Android native build was inspected only as an architectural reference; no GPL application code was copied.
 
 Reference:
 - https://github.com/OpenVPN/openvpn3/blob/master/LICENSE.md
 - https://github.com/schwabe/ics-openvpn/blob/master/doc/README.txt
+
+## Verified native-build constraints
+
+The pinned OpenVPN 3 revision uses C++20 and its upstream `client/CMakeLists.txt` SWIG target is configured for Python, not Android Java. Its core dependency helper expects standalone Asio, LZ4, fmt, and either OpenSSL or mbedTLS (3.x); the upstream desktop CMake project also adds non-Android test and platform targets. Therefore, simply adding the upstream root CMake project as a Gradle externalNativeBuild target is not a valid Android integration.
+
+The Android build needs a dedicated CMake target that:
+- compiles the OpenVPN client implementation (`client/ovpncli.cpp`) with Android-specific definitions;
+- builds or links Android-compatible pinned dependency sources (Asio, LZ4, fmt, and an Android TLS library);
+- generates Java SWIG bindings or provides a narrow JNI wrapper;
+- produces native libraries for `arm64-v8a` and `armeabi-v7a`.
+
+The official `TunBuilderBase` callbacks must be bridged to Android's `VpnService.Builder`. In particular, address, route, DNS, MTU, TUN descriptor ownership, and transport-socket protection must be implemented rather than stubbed.
 
 ## Required implementation stages
 
@@ -47,15 +59,15 @@ Reference:
 
 ## Build status
 
-This document records the verified architecture and implementation requirements only. It does not claim that OpenVPN 3 is integrated, that an APK has been built, or that VPN Gate currently connects inside the app.
+GitHub Actions run #76 for commit `46743042e9fb44b86db313fbc9e7d341464a8246` completed successfully on 2026-12-27. It built and uploaded the existing debug APK artifact (`PersikVPN-debug`). This confirms the branch and recursive submodule checkout do not break the current Android build. It does **not** validate an OpenVPN native build: Gradle does not yet invoke CMake for OpenVPN 3, and the APK does not contain an operational in-app VPN Gate engine.
 
 ## Repository integration progress
 
-- The official upstream repository is now pinned as a Git submodule at
+- The official upstream repository is pinned as a Git submodule at
   `app/src/main/cpp/openvpn3`.
 - Pinned upstream commit: `ec2e6b347a57d2974f75b36c8483a18a78093979`
-  (upstream master as checked on 2026-12-27).
-- `.github/workflows/android-apk.yml` now checks out recursive submodules and
+  (upstream revision checked on 2026-12-27).
+- `.github/workflows/android-apk.yml` checks out recursive submodules and
   runs on this feature branch, so CI receives the exact OpenVPN 3 source tree.
 
 This is source acquisition only. The Android app still does not call OpenVPN 3:
