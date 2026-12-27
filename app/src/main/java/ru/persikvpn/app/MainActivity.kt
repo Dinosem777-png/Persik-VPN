@@ -162,7 +162,7 @@ class MainActivity : ComponentActivity() {
                 val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                 cipher.init(Cipher.DECRYPT_MODE, key, javax.crypto.spec.GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)))
                 val token = String(cipher.doFinal(Base64.decode(data, Base64.NO_WRAP)), Charsets.UTF_8)
-                val conn = (URL("https://109-120-140-211.sslip.io/v1/me").openConnection() as HttpURLConnection).apply {
+                val conn = (URL("https://persikvpn.duckdns.org/v1/me").openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
                     connectTimeout = 12000
                     readTimeout = 15000
