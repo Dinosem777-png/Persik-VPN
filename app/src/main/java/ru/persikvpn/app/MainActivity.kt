@@ -21,6 +21,7 @@ import java.util.Locale
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,10 +40,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -225,21 +229,20 @@ private fun PersikApp(status: String, hasConfig: Boolean, subscriptionActive: Bo
     Box(Modifier.fillMaxSize()) {
         Image(painter = painterResource(R.drawable.grass_background), contentDescription = "Зелёная трава", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Color(0x33031B0A)))
+        PawPattern(Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("🐾", fontSize = 25.sp)
-                    Text("🐾", fontSize = 25.sp, modifier = Modifier.offset(x = 9.dp, y = (-8).dp))
-                }
-                Spacer(Modifier.width(8.dp))
-                Column(Modifier.weight(1f)) {
-                    Row {
-                        Text("Персик", color = white, fontSize = 27.sp, fontWeight = FontWeight.Black)
-                        Spacer(Modifier.width(5.dp))
-                        Text("VPN", color = gold, fontSize = 27.sp, fontWeight = FontWeight.Black)
-                    }
-                }
-                Text("⚙", color = white, fontSize = 26.sp, modifier = Modifier.clickable { tab = Tab.PROFILE })
+            Box(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 8.dp).height(48.dp)) {
+                Text(
+                    "Персик VPN",
+                    color = white,
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-0.7).sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+                Text("⚙", color = white, fontSize = 25.sp,
+                    modifier = Modifier.align(Alignment.CenterEnd).clickable { tab = Tab.PROFILE })
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (tab) {
@@ -263,6 +266,30 @@ private fun PersikApp(status: String, hasConfig: Boolean, subscriptionActive: Bo
     }
 }
 
+
+@Composable
+private fun PawPattern(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val pawColor = Color(0xFFD8F4D0).copy(alpha = 0.105f)
+        fun paw(cx: Float, cy: Float, scale: Float) {
+            // Four soft toe pads and one larger central pad.
+            drawCircle(pawColor, radius = 8f * scale, center = Offset(cx - 13f * scale, cy - 13f * scale))
+            drawCircle(pawColor, radius = 8f * scale, center = Offset(cx + 13f * scale, cy - 13f * scale))
+            drawCircle(pawColor, radius = 7f * scale, center = Offset(cx - 25f * scale, cy + 2f * scale))
+            drawCircle(pawColor, radius = 7f * scale, center = Offset(cx + 25f * scale, cy + 2f * scale))
+            drawOval(
+                pawColor,
+                topLeft = Offset(cx - 20f * scale, cy + 1f * scale),
+                size = Size(40f * scale, 31f * scale)
+            )
+        }
+        paw(size.width * 0.12f, size.height * 0.16f, 1.0f)
+        paw(size.width * 0.83f, size.height * 0.24f, 0.85f)
+        paw(size.width * 0.24f, size.height * 0.52f, 0.72f)
+        paw(size.width * 0.91f, size.height * 0.63f, 1.05f)
+        paw(size.width * 0.57f, size.height * 0.84f, 0.8f)
+    }
+}
 
 @Composable
 private fun HomePage(status: String, hasConfig: Boolean, onConnect: () -> Unit) {
@@ -315,7 +342,7 @@ private fun HomePage(status: String, hasConfig: Boolean, onConnect: () -> Unit) 
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val mascotSize = (maxHeight * 0.37f).coerceIn(150.dp, 228.dp)
+        val mascotSize = (maxHeight * 0.43f).coerceIn(175.dp, 255.dp)
         Column(
             Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -397,27 +424,34 @@ private fun StatCard(icon: String, title: String, value: String, modifier: Modif
 }
 @Composable
 private fun PremiumPage(active: Boolean, expiry: Long, message: String, onOpenBot: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Подписка Персика", color = gold, fontSize = 24.sp, fontWeight = FontWeight.Black)
-        Text("👑", fontSize = 66.sp, modifier = Modifier.padding(15.dp))
+    // All subscription information is fitted into the visible page; bottom navigation stays available.
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 13.dp, vertical = 7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Text("Подписка", color = gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Text("👑", fontSize = 43.sp)
         SubscriptionCard(active, expiry, message)
-        Spacer(Modifier.height(12.dp))
         DarkCard {
-            Text("Премиум-возможности", color = white, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text("• Защищённое подключение\n• Автоматическое подключение к доступному серверу\n• Подключение нескольких устройств\n• Приоритетная поддержка", color = white, fontSize = 14.sp, lineHeight = 25.sp)
+            Text("Премиум-возможности", color = white, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(3.dp))
+            Text(
+                "• Защищённое подключение\n• Автоматическое подключение к серверу\n• Несколько устройств\n• Приоритетная поддержка",
+                color = white, fontSize = 12.sp, lineHeight = 18.sp
+            )
         }
-        Spacer(Modifier.height(12.dp))
         DarkCard {
-            Text("Управление подпиской", color = white, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(6.dp))
+            Text("Управление подпиской", color = white, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(4.dp))
             Text(
                 if (active && expiry > System.currentTimeMillis() / 1000L)
-                    "Подписка уже активна. Продли её заранее, чтобы не потерять доступ к Персик VPN."
+                    "Подписка уже активна. Продли её заранее, чтобы не потерять доступ."
                 else
                     "Купи подписку в официальном Telegram-боте и подключайся к Персик VPN.",
-                color = Color(0xFFD4E8D0), fontSize = 14.sp, lineHeight = 20.sp
+                color = Color(0xFFD4E8D0), fontSize = 12.sp, lineHeight = 17.sp
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(7.dp))
             OrangeButton(
                 if (active && expiry > System.currentTimeMillis() / 1000L) "✈  ПРОДЛИТЬ ПОДПИСКУ" else "✈  КУПИТЬ ПОДПИСКУ",
                 onOpenBot
@@ -432,7 +466,7 @@ private fun ProfilePage(hasConfig: Boolean, active: Boolean, expiry: Long, messa
         horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Профиль Персика", color = white, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                Text("Профиль", color = white, fontSize = 25.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Serif, letterSpacing = 1.1.sp)
                 Text("Управление аккаунтом", color = Color(0xFFD4E8D0), fontSize = 12.sp)
             }
             Text("🐾", fontSize = 36.sp)
