@@ -20,7 +20,7 @@ internal class OpenVpn3TunBuilderAdapter(
     @Synchronized
     fun begin(sessionName: String): Boolean = runCatching {
         check(builder == null) { "TUN builder session already started" }
-        builder = vpnService.Builder().setSession(
+        builder = VpnService.Builder().setSession(
             sessionName.takeIf { it.isNotBlank() } ?: "Персик VPN"
         )
         true
