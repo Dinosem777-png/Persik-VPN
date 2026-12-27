@@ -48,3 +48,17 @@ Reference:
 ## Build status
 
 This document records the verified architecture and implementation requirements only. It does not claim that OpenVPN 3 is integrated, that an APK has been built, or that VPN Gate currently connects inside the app.
+
+## Repository integration progress
+
+- The official upstream repository is now pinned as a Git submodule at
+  `app/src/main/cpp/openvpn3`.
+- Pinned upstream commit: `ec2e6b347a57d2974f75b36c8483a18a78093979`
+  (upstream master as checked on 2026-12-27).
+- `.github/workflows/android-apk.yml` now checks out recursive submodules and
+  runs on this feature branch, so CI receives the exact OpenVPN 3 source tree.
+
+This is source acquisition only. The Android app still does not call OpenVPN 3:
+there is not yet a SWIG/JNI binding, Android TunBuilder adapter, OpenVPN
+VpnService, or working native build. The existing VPN Gate action still exports
+the profile to another app until those pieces are implemented and tested.
