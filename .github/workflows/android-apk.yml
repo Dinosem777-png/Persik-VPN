@@ -21,12 +21,21 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Set up Android SDK, NDK and CMake
+        uses: android-actions/setup-android@v3
+      - name: Install Android native toolchain
+        run: sdkmanager "ndk;27.0.12077973" "cmake;3.22.1"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
+      - name: Build debug APK with OpenVPN 3 native core
         run: gradle --no-daemon assembleDebug
+      - name: Verify OpenVPN 3 native library is packaged
+        run: |
+          APK=$(find app/build/outputs/apk/debug -name '*.apk' -print -quit)
+          test -n "$APK"
+          unzip -l "$APK" | grep -E 'lib/arm64-v8a/libpersik_openvpn3.so'
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -34,9 +43,3 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
-
-# Build includes the live VPN Gate relay catalogue UI.
-
-# Rebuild after Kotlin country flag fix.
-
-# Include ten-minute VPN Gate catalogue refresh.
