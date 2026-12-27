@@ -195,6 +195,11 @@ class MainActivity : ComponentActivity() {
 
     private fun exportVpnGateProfile(server: VpnGateServer) {
         try {
+            val validation = OpenVpn3Native.nativeValidateProfile(server.openVpnConfig)
+            if (!validation.startsWith("OK:")) {
+                status = "ОШИБКА ПРОФИЛЯ VPN GATE: " + validation.removePrefix("ERROR:").trim()
+                return
+            }
             val file = File(cacheDir, "vpngate-" + server.countryCode + "-" + server.ip.replace('.', '-') + ".ovpn")
             file.writeText(server.openVpnConfig, Charsets.UTF_8)
             val uri = FileProvider.getUriForFile(this, packageName + ".fileprovider", file)
@@ -428,6 +433,10 @@ private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: (
     var refreshToken by remember { mutableIntStateOf(0) }
     var selectedCountry by remember { mutableStateOf("Все страны") }
     var selectedServer by remember { mutableStateOf<VpnGateServer?>(null) }
+    val nativeCoreInfo = remember {
+        runCatching { OpenVpn3Native.nativeCoreVersion() }
+            .getOrElse { "Не удалось загрузить нативный движок: ${it.javaClass.simpleName}" }
+    }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -464,6 +473,17 @@ private fun ServersPage(country: String, onSelect: (String) -> Unit, onImport: (
         Spacer(Modifier.height(13.dp))
         Text("БЕСПЛАТНЫЕ СЕРВЕРЫ VPN GATE", color = gold, fontSize = 15.sp, fontWeight = FontWeight.Black)
         Text("Добровольческие узлы. Доступность и скорость не гарантируются.", color = Color(0xFFD4E8D0), fontSize = 11.sp)
+        Spacer(Modifier.height(6.dp))
+        DarkCard {
+            Text(
+                if (nativeCoreInfo.startsWith("Не удалось")) "OpenVPN 3: ошибка загрузки" else "OpenVPN 3: нативное ядро загружено",
+                color = if (nativeCoreInfo.startsWith("Не удалось")) Color(0xFFFFC078) else lime,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp
+            )
+            Text(nativeCoreInfo, color = Color(0xFFD4E8D0), fontSize = 9.sp)
+            Text("Проверка ядра не означает, что VPN-туннель уже реализован.", color = white, fontSize = 9.sp)
+        }
         Spacer(Modifier.height(8.dp))
 
         if (loading) {
