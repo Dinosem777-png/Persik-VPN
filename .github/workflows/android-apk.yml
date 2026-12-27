@@ -22,8 +22,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      # GitHub-hosted Ubuntu runners already contain Android command-line tools.
-      # Install the exact NDK/CMake versions declared by app/build.gradle.kts.
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
       - name: Install Android native toolchain
         run: |
           yes | sdkmanager --licenses >/dev/null
