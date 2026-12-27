@@ -31,7 +31,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 
 class PairingActivity : Activity() {
-    private val api = "https://109-120-140-211.sslip.io"
+    private val api = "https://persikvpn.duckdns.org"
     private val alias = "persik_vpn_session_key"
     private lateinit var input: EditText
     private lateinit var info: TextView
