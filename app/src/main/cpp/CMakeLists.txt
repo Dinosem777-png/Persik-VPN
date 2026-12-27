@@ -15,34 +15,35 @@ set(MBEDTLS_FATAL_WARNINGS OFF CACHE BOOL "" FORCE)
 set(LZ4_BUILD_CLI OFF CACHE BOOL "" FORCE)
 set(LZ4_BUILD_LEGACY_LZ4C OFF CACHE BOOL "" FORCE)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(BUILD_STATIC_LIBS ON CACHE BOOL "" FORCE)
 
 FetchContent_Declare(
     asio
     GIT_REPOSITORY https://github.com/chriskohlhoff/asio.git
-    GIT_TAG asio-1-30-2
-    GIT_SHALLOW TRUE
+    GIT_TAG 12e0ce9e0500bf0f247dbd1ae894272656456079
 )
 FetchContent_Declare(
     fmt
     GIT_REPOSITORY https://github.com/fmtlib/fmt.git
-    GIT_TAG 11.1.4
-    GIT_SHALLOW TRUE
+    GIT_TAG 123913715afeb8a437e6388b4473fcc4753e1c9a
 )
 FetchContent_Declare(
     lz4
     GIT_REPOSITORY https://github.com/lz4/lz4.git
-    GIT_TAG v1.10.0
-    GIT_SHALLOW TRUE
+    GIT_TAG ebb370ca83af193212df4dcbadcc5d87bc0de2f0
     SOURCE_SUBDIR build/cmake
 )
 FetchContent_Declare(
     mbedtls
     GIT_REPOSITORY https://github.com/Mbed-TLS/mbedtls.git
-    GIT_TAG v3.6.3
-    GIT_SHALLOW TRUE
+    GIT_TAG 22098d41c6620ce07cf8a0134d37302355e1e5ef
 )
 
-FetchContent_MakeAvailable(asio fmt lz4 mbedtls)
+FetchContent_GetProperties(asio)
+if(NOT asio_POPULATED)
+    FetchContent_Populate(asio)
+endif()
+FetchContent_MakeAvailable(fmt lz4 mbedtls)
 
 set(OPENVPN3_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/openvpn3")
 if(NOT EXISTS "${OPENVPN3_ROOT}/client/ovpncli.cpp")
